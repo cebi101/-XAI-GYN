@@ -86,3 +86,34 @@ class TestCheckpoint:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class TestResNetAndCheckpointOptions:
+    def test_resnet50_forward(self):
+        m = XAIGynModel(pretrained=False, model_type="resnet50").eval()
+        assert m(torch.randn(1, 3, 224, 224)).shape == (1, 2)
+        assert m.get_gradcam_target_layers()[0] is not None
+
+    def test_invalid_model_type(self):
+        with pytest.raises(ValueError):
+            XAIGynModel(pretrained=False, model_type="vgg")
+
+    def test_half_checkpoint_roundtrip(self, tmp_path):
+        m = XAIGynModel(pretrained=False).eval()
+        p = str(tmp_path / "half.pth")
+        save_checkpoint(m, p, epoch=1, val_acc=0.9, extra={"use_clahe": True, "threshold": 0.4}, half=True)
+        loaded = load_checkpoint(p)
+        assert loaded.meta["threshold"] == 0.4 and loaded.meta["use_clahe"] is True
+        x = torch.randn(1, 3, 224, 224)
+        assert torch.allclose(m(x), loaded(x), atol=5e-2)
+
+    def test_strict_loading_detects_mismatch(self, tmp_path):
+        """Eski sürüm strict=False ile uyuşmayan ağırlıkları sessizce yok sayıyordu."""
+        m = XAIGynModel(pretrained=False)
+        p = str(tmp_path / "bozuk.pth")
+        save_checkpoint(m, p, epoch=1, val_acc=0.5)
+        ck = torch.load(p, weights_only=False)
+        ck["model_type"] = "resnet50"
+        torch.save(ck, p)
+        with pytest.raises(RuntimeError):
+            load_checkpoint(p)
