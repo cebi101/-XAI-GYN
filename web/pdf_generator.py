@@ -116,7 +116,7 @@ class _Writer:
             self.c.setFillColorRGB(0.3, 0.3, 0.3)
             self.c.drawString(x, self.y - row_h - 0.4 * cm, _safe(label))
             x += size + 0.4 * cm
-        self.y -= row_h + 0.9 * cm
+        self.y -= row_h + 1.4 * cm
 
     def finish(self):
         self._footer()
@@ -160,14 +160,20 @@ def generate_clinical_report(d: Dict) -> bytes:
     w.images([(_image(d.get("original_b64")), "Orijinal"),
               (_image(d.get("heatmap_b64")), "Grad-CAM ısı haritası"),
               (_image(d.get("overlay_b64")), f"Bindirme ({d.get('xai_method', 'XAI')})")])
+    ek = (d.get("counterfactual") or {}).get("en_kucuk_degisim") or {}
+    cf_label = "Kararı değiştiren en küçük değişiklik"
+    if ek.get("ad") is not None and ek.get("seviye") is not None:
+        cf_label = f"Kararı çeviren: {ek['ad']} %{float(ek['seviye']) * 100:.0f}"
     w.images([(_image(d.get("segmentation_b64")), "U-Net: hücre (yeşil) / çekirdek (kırmızı)"),
-              (_image(d.get("counterfactual_image_b64")), "Kararı değiştiren en küçük değişiklik")])
+              (_image(d.get("counterfactual_image_b64")), cf_label)])
 
     w.text("Açıklama", 13, bold=True, color=(0.1, 0.2, 0.35))
     w.text(d.get("explanation", ""), 9)
 
     cf_plot = _image(d.get("counterfactual_plot_b64"))
     if cf_plot is not None:
+        pw, ph = cf_plot.getSize()
+        w.need(11 * cm * ph / pw + 2.5 * cm)   # başlık grafikten ayrı sayfada kalmasın
         w.text("Karşı-olgusal analiz eğrileri", 13, bold=True, color=(0.1, 0.2, 0.35))
         w.images([(cf_plot, "Değişiklik şiddetine göre malign olasılığı")], size=11 * cm)
 
