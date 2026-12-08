@@ -1,188 +1,254 @@
 """
 XAI-GYN | src/dataset.py
-PyTorch Dataset sınıfı — kolposkopi görüntü veri seti
+Pap smear hücre veri seti: etiketleme, lam (slayt) gruplu bölme ve PyTorch Dataset.
+
+Etiket kuralı (taahhüt belgesi, madde 3):
+    Hücre sınıfı dosya adının başındaki koddan okunur ve
+    normal -> benign, displazi / karsinom -> malign olarak eşlenir.
+
+Not: `veri setleri/celler_150200-1.txt` içindeki TRUE/FALSE sütunu benign/malign
+bilgisi DEĞİLDİR (ör. normal CYL/SUPER hücrelerinin hepsi TRUE). Bu yüzden
+etiket o sütundan alınmaz.
 """
 
-import os
-import json
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Tuple, List
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
-from PIL import Image
-from torch.utils.data import Dataset, DataLoader, random_split
+import pandas as pd
 import torch
-
+from PIL import Image
+from torch.utils.data import DataLoader, Dataset
 
 # ─────────────────────────────────────
-# Sınıf etiketleri
+# Sınıf tanımları
 # ─────────────────────────────────────
 CLASS_NAMES = ["benign", "malign"]
 CLASS_TO_IDX = {name: idx for idx, name in enumerate(CLASS_NAMES)}
 IDX_TO_CLASS = {idx: name for name, idx in CLASS_TO_IDX.items()}
 
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_IMAGE_DIR = ROOT / "veri setleri" / "celler_150200"
+DEFAULT_SPLIT_FILE = ROOT / "data" / "splits.csv"
+SUPPORTED_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
 
-class ColposcopyDataset(Dataset):
+
+@dataclass(frozen=True)
+class CellClass:
+    code: str        # dosya adındaki kod
+    name_tr: str     # Türkçe ad
+    category: str    # normal | displazi | karsinom
+    label: str       # benign | malign
+
+
+# Dosya adı kodu -> hücre sınıfı
+CELL_CLASSES: Dict[str, CellClass] = {c.code: c for c in [
+    # Normal hücreler -> benign
+    CellClass("SUPER",    "Yüzeyel skuamöz hücre",           "normal",   "benign"),
+    CellClass("INTER",    "Ara (intermediate) skuamöz hücre", "normal",   "benign"),
+    CellClass("PARA",     "Parabazal hücre",                 "normal",   "benign"),
+    CellClass("CYL",      "Silindirik (kolumnar) hücre",     "normal",   "benign"),
+    CellClass("META_",    "Metaplastik hücre",               "normal",   "benign"),
+    # Displaziler -> malign (anormal)
+    CellClass("LET",      "Hafif displazi",                  "displazi", "malign"),
+    CellClass("MOD",      "Orta displazi",                   "displazi", "malign"),
+    CellClass("SVAR",     "Ağır displazi",                   "displazi", "malign"),
+    CellClass("DM_LET",   "Hafif displazi (metaplastik)",    "displazi", "malign"),
+    CellClass("DM_MOD",   "Orta displazi (metaplastik)",     "displazi", "malign"),
+    CellClass("DM_SVAER", "Ağır displazi (metaplastik)",     "displazi", "malign"),
+    # Karsinomlar -> malign
+    CellClass("CIS",      "Karsinoma in situ (skuamöz)",     "karsinom", "malign"),
+    CellClass("AIS",      "Adenokarsinoma in situ",          "karsinom", "malign"),
+]}
+
+_NAME_RE = re.compile(r"^(?P<code>[A-Z_]+?)(?P<num>\d+)$")
+
+
+def parse_filename(stem: str) -> Tuple[str, str]:
     """
-    Kolposkopi görüntü veri seti.
+    Dosya adından (uzantısız) hücre sınıfı kodunu ve lam (slayt) kimliğini çıkarır.
 
-    Beklenen dizin yapısı:
-        root_dir/
-            benign/
-                img1.jpg
-                img2.jpg
-                ...
-            malign/
-                img1.jpg
-                ...
+    Örnek: "AIS11003" -> ("AIS", "AIS11")   (lam 11'in 3. hücresi)
+           "DM_SVAER01001" -> ("DM_SVAER", "DM_SVAER01")
+
+    Aynı lamdan gelen hücreler eğitim ve test arasında bölünmemelidir; aksi hâlde
+    test sonucu olduğundan iyi görünür (veri sızıntısı).
+    """
+    m = _NAME_RE.match(stem)
+    if not m:
+        raise ValueError(f"Beklenmeyen dosya adı: {stem!r}")
+    code, num = m.group("code"), m.group("num")
+    if code not in CELL_CLASSES:
+        raise ValueError(f"Bilinmeyen hücre sınıfı kodu: {code!r} ({stem})")
+    slide = num[:-3] if len(num) > 3 else num
+    return code, f"{code}{slide}"
+
+
+def build_manifest(image_dir: Path | str = DEFAULT_IMAGE_DIR) -> pd.DataFrame:
+    """
+    Görüntü klasörünü tarar ve her görüntü için bir satır üretir.
+
+    Sütunlar: file, cell_class, category, label, label_idx, group
+    """
+    image_dir = Path(image_dir)
+    if not image_dir.is_dir():
+        raise FileNotFoundError(f"Görüntü klasörü bulunamadı: {image_dir}")
+
+    rows = []
+    for p in sorted(image_dir.iterdir()):
+        if p.suffix.lower() not in SUPPORTED_EXT:
+            continue
+        code, group = parse_filename(p.stem)
+        cc = CELL_CLASSES[code]
+        rows.append({
+            "file": p.name,
+            "cell_class": code,
+            "category": cc.category,
+            "label": cc.label,
+            "label_idx": CLASS_TO_IDX[cc.label],
+            "group": group,
+        })
+    if not rows:
+        raise ValueError(f"Klasörde görüntü yok: {image_dir}")
+    return pd.DataFrame(rows)
+
+
+def make_splits(
+    manifest: pd.DataFrame,
+    n_folds: int = 5,
+    test_fraction_folds: int = 5,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """
+    Lam gruplarını bölmeden, hücre sınıfı oranlarını koruyarak:
+      1) ~%20'lik ayrı bir TEST seti ayırır (hiç eğitimde/seçimde kullanılmaz),
+      2) kalan ~%80'i `n_folds` katlı çapraz doğrulama katlarına böler.
+
+    Dönen tabloya `split` ("test" | "trainval") ve `fold` (0..n_folds-1, test için -1)
+    sütunları eklenir.
+    """
+    from sklearn.model_selection import StratifiedGroupKFold
+
+    df = manifest.copy().reset_index(drop=True)
+    y = df["cell_class"].values          # alt sınıfa göre katmanla -> etiket oranı da korunur
+    groups = df["group"].values
+
+    outer = StratifiedGroupKFold(n_splits=test_fraction_folds, shuffle=True, random_state=seed)
+    trainval_idx, test_idx = next(outer.split(df, y, groups))
+
+    df["split"] = "trainval"
+    df.loc[test_idx, "split"] = "test"
+    df["fold"] = -1
+
+    tv = df.loc[trainval_idx]
+    inner = StratifiedGroupKFold(n_splits=n_folds, shuffle=True, random_state=seed)
+    for k, (_, val_rel) in enumerate(inner.split(tv, tv["cell_class"].values, tv["group"].values)):
+        df.loc[tv.index[val_rel], "fold"] = k
+
+    _check_no_group_leak(df)
+    return df
+
+
+def _check_no_group_leak(df: pd.DataFrame) -> None:
+    """Aynı lam hem test hem eğitimde, ya da iki farklı katta olmamalı."""
+    test_groups = set(df.loc[df.split == "test", "group"])
+    tv_groups = set(df.loc[df.split == "trainval", "group"])
+    leak = test_groups & tv_groups
+    if leak:
+        raise AssertionError(f"Lam sızıntısı (test/eğitim): {sorted(leak)[:5]}")
+    per_group_folds = df[df.split == "trainval"].groupby("group")["fold"].nunique()
+    if (per_group_folds > 1).any():
+        raise AssertionError("Bir lam birden fazla kata düşmüş.")
+
+
+def load_splits(split_file: Path | str = DEFAULT_SPLIT_FILE,
+                image_dir: Path | str = DEFAULT_IMAGE_DIR,
+                create_if_missing: bool = True) -> pd.DataFrame:
+    """Kayıtlı bölmeyi okur; yoksa üretip kaydeder (tekrarlanabilirlik için)."""
+    split_file = Path(split_file)
+    if split_file.exists():
+        return pd.read_csv(split_file)
+    if not create_if_missing:
+        raise FileNotFoundError(split_file)
+    df = make_splits(build_manifest(image_dir))
+    split_file.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(split_file, index=False)
+    return df
+
+
+# ─────────────────────────────────────
+# PyTorch Dataset
+# ─────────────────────────────────────
+class PapSmearDataset(Dataset):
+    """
+    Pap smear hücre görüntüleri için Dataset.
+
+    Görüntüler küçük olduğundan (ortanca ~130 px) ilk erişimde RAM'e alınır;
+    sonraki epoch'lar diskten okumaz.
 
     Args:
-        root_dir : Veri kök dizini (benign/ ve malign/ klasörlerini içerir)
-        transform: Albumentations transform pipeline
-        augment  : Eğitim modu augmentation açık mı?
+        files     : Görüntü dosya yolları
+        labels    : 0 (benign) / 1 (malign)
+        transform : Albumentations dönüşümü (image=np.ndarray -> {"image": Tensor})
+        cache     : Görüntüleri bellekte tut
     """
 
-    def __init__(self, root_dir: str, transform=None, augment: bool = False):
-        self.root_dir = Path(root_dir)
+    def __init__(self, files: Sequence[Path | str], labels: Sequence[int],
+                 transform: Optional[Callable] = None, cache: bool = True):
+        if len(files) != len(labels):
+            raise ValueError("files ve labels uzunlukları eşit olmalı")
+        self.files = [Path(f) for f in files]
+        self.labels = [int(l) for l in labels]
         self.transform = transform
-        self.augment = augment
-        self.samples: List[Tuple[Path, int]] = []
+        self.cache = cache
+        self._cache: Dict[int, np.ndarray] = {}
 
-        # Dizindeki görüntüleri tara
-        self._scan_directory()
-        print(f"[Dataset] {len(self.samples)} görüntü yüklendi → {self.root_dir}")
-        self._print_class_distribution()
-
-    def _scan_directory(self):
-        """Klas klasörlerini tara ve (path, label) listesi oluştur."""
-        supported_ext = {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif"}
-
-        for class_name in CLASS_NAMES:
-            class_dir = self.root_dir / class_name
-            if not class_dir.exists():
-                print(f"[Uyarı] {class_dir} bulunamadı, atlanıyor...")
-                continue
-            label = CLASS_TO_IDX[class_name]
-            for img_path in class_dir.iterdir():
-                if img_path.suffix.lower() in supported_ext:
-                    self.samples.append((img_path, label))
-
-        if not self.samples:
-            raise ValueError(
-                f"Veri seti boş! Dizini kontrol et: {self.root_dir}\n"
-                "Beklenen yapı: root_dir/benign/ ve root_dir/malign/"
-            )
-
-    def _print_class_distribution(self):
-        """Sınıf dağılımını yazdır."""
-        from collections import Counter
-        dist = Counter(label for _, label in self.samples)
-        print("[Dataset] Sınıf dağılımı:")
-        for idx, count in dist.items():
-            print(f"  {IDX_TO_CLASS[idx]:10s}: {count}")
+    @classmethod
+    def from_frame(cls, df: pd.DataFrame, image_dir: Path | str = DEFAULT_IMAGE_DIR,
+                   transform: Optional[Callable] = None, cache: bool = True) -> "PapSmearDataset":
+        image_dir = Path(image_dir)
+        return cls([image_dir / f for f in df["file"]], df["label_idx"].tolist(), transform, cache)
 
     def __len__(self) -> int:
-        return len(self.samples)
+        return len(self.files)
+
+    def load_rgb(self, idx: int) -> np.ndarray:
+        if self.cache and idx in self._cache:
+            return self._cache[idx]
+        img = np.array(Image.open(self.files[idx]).convert("RGB"))
+        if self.cache:
+            self._cache[idx] = img
+        return img
 
     def __getitem__(self, idx: int):
-        img_path, label = self.samples[idx]
-
-        # Görüntüyü yükle
-        img = Image.open(img_path).convert("RGB")
-        img_np = np.array(img)
-
-        # Transform uygula
-        if self.transform:
-            augmented = self.transform(image=img_np)
-            img_tensor = augmented["image"]
+        img = self.load_rgb(idx)
+        if self.transform is not None:
+            tensor = self.transform(image=img)["image"]
         else:
-            img_tensor = torch.from_numpy(img_np).permute(2, 0, 1).float() / 255.0
+            tensor = torch.from_numpy(img).permute(2, 0, 1).float() / 255.0
+        return tensor, self.labels[idx]
 
-        return img_tensor, label
-
-    def get_class_weights(self) -> torch.Tensor:
-        """Sınıf dengesizliği için ağırlık hesapla."""
-        from collections import Counter
-        dist = Counter(label for _, label in self.samples)
-        total = len(self.samples)
-        weights = []
-        for idx in range(len(CLASS_NAMES)):
-            count = dist.get(idx, 1)
-            weights.append(total / (len(CLASS_NAMES) * count))
-        return torch.tensor(weights, dtype=torch.float)
+    def class_weights(self) -> torch.Tensor:
+        """Sınıf dengesizliği için ağırlık: toplam / (sınıf_sayısı * sınıf_adedi)."""
+        counts = np.bincount(self.labels, minlength=len(CLASS_NAMES)).astype(float)
+        counts[counts == 0] = 1.0
+        return torch.tensor(len(self.labels) / (len(CLASS_NAMES) * counts), dtype=torch.float)
 
 
-# ─────────────────────────────────────
-# DataLoader oluşturucu
-# ─────────────────────────────────────
-def create_dataloaders(
-    data_dir: str,
-    batch_size: int = 32,
-    val_split: float = 0.15,
-    test_split: float = 0.10,
-    num_workers: int = 0,
-    seed: int = 42,
-):
-    """
-    Veri setini train/val/test olarak böler ve DataLoader'lar döndürür.
+# Eski adla uyumluluk (eski kod/notlar ColposcopyDataset diyordu)
+ColposcopyDataset = PapSmearDataset
 
-    Returns:
-        train_loader, val_loader, test_loader, class_weights
-    """
-    from src.preprocess import get_train_transform, get_val_transform
 
-    # Tam veri seti (transform olmadan) → split için
-    full_dataset = ColposcopyDataset(data_dir, transform=None)
-    total = len(full_dataset)
-
-    n_test = int(total * test_split)
-    n_val  = int(total * val_split)
-    n_train = total - n_val - n_test
-
-    generator = torch.Generator().manual_seed(seed)
-    train_subset, val_subset, test_subset = random_split(
-        full_dataset, [n_train, n_val, n_test], generator=generator
-    )
-
-    # Her split için kendi transform'unu uygulayan wrapper
-    class TransformedSubset(Dataset):
-        def __init__(self, subset, transform):
-            self.subset = subset
-            self.transform = transform
-
-        def __len__(self):
-            return len(self.subset)
-
-        def __getitem__(self, idx):
-            img_path, label = self.subset.dataset.samples[self.subset.indices[idx]]
-            img = Image.open(img_path).convert("RGB")
-            img_np = np.array(img)
-            if self.transform:
-                augmented = self.transform(image=img_np)
-                img_tensor = augmented["image"]
-            else:
-                img_tensor = torch.from_numpy(img_np).permute(2, 0, 1).float() / 255.0
-            return img_tensor, label
-
-    train_ds = TransformedSubset(train_subset, get_train_transform())
-    val_ds   = TransformedSubset(val_subset,   get_val_transform())
-    test_ds  = TransformedSubset(test_subset,  get_val_transform())
-
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True,  num_workers=num_workers, pin_memory=True)
-    val_loader   = DataLoader(val_ds,   batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True)
-    test_loader  = DataLoader(test_ds,  batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True)
-
-    class_weights = full_dataset.get_class_weights()
-
-    print(f"\n[DataLoader] Bölme tamamlandı:")
-    print(f"  Train : {len(train_ds)}")
-    print(f"  Val   : {len(val_ds)}")
-    print(f"  Test  : {len(test_ds)}")
-
-    return train_loader, val_loader, test_loader, class_weights
+def make_loader(ds: Dataset, batch_size: int, shuffle: bool, seed: int = 42) -> DataLoader:
+    g = torch.Generator().manual_seed(seed)
+    return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, num_workers=0, generator=g)
 
 
 if __name__ == "__main__":
-    print("Dataset modülü yüklendi ✓")
-    print(f"  Sınıflar : {CLASS_NAMES}")
-    print(f"  Etiketler: {CLASS_TO_IDX}")
+    df = load_splits()
+    print(df.groupby(["split", "label"]).size().unstack(fill_value=0))
+    print(df[df.split == "trainval"].groupby(["fold", "label"]).size().unstack(fill_value=0))

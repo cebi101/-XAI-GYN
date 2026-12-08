@@ -1,62 +1,47 @@
-import os
+"""
+XAI-GYN | prepare_dataset.py
+Veri setini etiketler ve tekrarlanabilir eğitim/test bölmesini `data/splits.csv` dosyasına yazar.
+
+Etiket: dosya adındaki hücre sınıfından (normal -> benign, displazi/karsinom -> malign).
+Bölme : aynı lamdan (slayttan) gelen hücreler aynı tarafta kalır; ~%20 test + 5 kat.
+
+Kullanım:
+    python prepare_dataset.py                 # data/splits.csv üretir ve özet yazar
+    python prepare_dataset.py --export        # ayrıca data/processed/{benign,malign}/ klasörlerine kopyalar
+"""
+
+import argparse
 import shutil
 from pathlib import Path
-import glob
 
-def prepare_data():
-    base_dir = Path(r"c:\Users\muham\.gemini\antigravity\scratch\xai-gyn")
-    veri_dir = base_dir / "veri setleri"
-    
-    # Text file
-    txt_file = veri_dir / "celler_150200-1.txt"
-    if not txt_file.exists():
-        print(f"Error: {txt_file} does not exist.")
-        return
-        
-    repo_dir = veri_dir / "celler_150200"
-    if not repo_dir.exists():
-        print("Error: repo directory not found.")
-        return
-    print(f"Sourcing images from: {repo_dir}")
-    
-    # Target directories
-    processed_dir = base_dir / "data" / "processed"
-    benign_dir = processed_dir / "benign"
-    malign_dir = processed_dir / "malign"
-    
-    benign_dir.mkdir(parents=True, exist_ok=True)
-    malign_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Parse txt file
-    with open(txt_file, 'r', encoding='utf-8') as f:
-        lines = f.readlines()
-        
-    found_count = 0
-    missing_count = 0
-    
-    # Format appears to be: 1,"AIS01001","M33010","TRUE",40.0000... 
-    for line in lines:
-        parts = line.strip().split(',')
-        if len(parts) > 3:
-            img_id = parts[1].strip('"')
-            label_str = parts[3].strip('"').upper()
-            
-            # TRUE -> malign (assuming TRUE means abnormality), FALSE -> benign
-            label = "malign" if label_str == "TRUE" else "benign"
-            
-            # Find the image
-            possible_images = list(repo_dir.glob(f"{img_id}.*"))
-            if possible_images:
-                img_path = possible_images[0]
-                target_path = processed_dir / label / img_path.name
-                shutil.copy2(img_path, target_path)
-                found_count += 1
-            else:
-                missing_count += 1
-                
-    print(f"Processing complete. Found and copied {found_count} images. Missing {missing_count} images.")
-    print(f"Benign count: {len(list(benign_dir.glob('*')))}")
-    print(f"Malign count: {len(list(malign_dir.glob('*')))}")
+from src.dataset import DEFAULT_IMAGE_DIR, DEFAULT_SPLIT_FILE, build_manifest, make_splits
+
+ROOT = Path(__file__).resolve().parent
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--image_dir", default=str(DEFAULT_IMAGE_DIR))
+    ap.add_argument("--out", default=str(DEFAULT_SPLIT_FILE))
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--export", action="store_true", help="data/processed/{benign,malign} klasörlerine kopyala")
+    args = ap.parse_args()
+
+    df = make_splits(build_manifest(args.image_dir), seed=args.seed)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(args.out, index=False)
+    print(f"Bölme kaydedildi: {args.out}  ({len(df)} görüntü)\n")
+    print(df.groupby(["cell_class", "label"]).size().rename("adet").to_string(), "\n")
+    print(df.groupby(["split", "label"]).size().unstack(fill_value=0).to_string())
+
+    if args.export:
+        out = ROOT / "data" / "processed"
+        for _, r in df.iterrows():
+            dst = out / r.label / r.file
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(args.image_dir) / r.file, dst)
+        print(f"\nKopyalandı: {out}/benign, {out}/malign")
+
 
 if __name__ == "__main__":
-    prepare_data()
+    main()
