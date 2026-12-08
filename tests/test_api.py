@@ -79,6 +79,16 @@ def test_predict_too_small(client):
     assert rv.status_code == 400
 
 
+def test_predict_large_image(client):
+    """Büyük bir fotoğraf (3000x2000) MAX_IMAGE_SIDE'a küçültülüp hatasız analiz edilmeli."""
+    from web.app import MAX_IMAGE_SIDE
+    assert MAX_IMAGE_SIDE <= 1024
+    rv = client.post("/predict", data={"image": (cell_image_bytes((3000, 2000), fmt="JPEG"), "buyuk.jpg")},
+                     content_type="multipart/form-data")
+    assert rv.status_code == 200, rv.get_json()
+    assert rv.get_json()["class_name"] in ("Benign", "Malign")
+
+
 def test_predict_response_fields(prediction):
     for key in ["class_name", "class_idx", "confidence", "probabilities", "threshold", "explanation",
                 "original_b64", "overlay_b64", "heatmap_b64", "counterfactual", "counterfactual_plot_b64",

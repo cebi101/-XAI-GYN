@@ -44,6 +44,9 @@ RESULTS_DIR = ROOT / "sonuclar"
 SUPPORTED_EXTENSIONS = {"jpg", "jpeg", "png", "bmp", "tif", "tiff"}
 VALID_XAI_METHODS = ("gradcam", "lime", "shap")
 MIN_IMAGE_SIDE = 8
+# Veri setindeki en büyük görüntü 517 px. Daha büyük yüklemeler bu boyuta küçültülür;
+# karşı-olgusal analiz görüntünün 55 kopyasını ürettiği için büyük fotoğraflar belleği taşırabilir.
+MAX_IMAGE_SIDE = 1024
 DISPLAY_SIZE = 400
 CLASS_NAMES = ["Benign", "Malign"]
 # Web'de yanıt süresi için daha az örnek (karşılaştırma betiği 500 / 50 kullanır)
@@ -217,6 +220,8 @@ def predict():
         return bad_request("Dosya okunamadı: geçerli bir görüntü değil.")
     if min(pil_img.size) < MIN_IMAGE_SIDE:
         return bad_request(f"Görüntü çok küçük ({pil_img.size[0]}x{pil_img.size[1]} px).")
+    if max(pil_img.size) > MAX_IMAGE_SIDE:
+        pil_img.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE), Image.LANCZOS)
 
     try:
         with service.lock:
