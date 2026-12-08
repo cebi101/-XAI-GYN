@@ -1,181 +1,127 @@
 """
 XAI-GYN | src/preprocess.py
-Görüntü ön işleme ve veri augmentation pipeline'ı
-Desteklenen modaliteler: kolposkopi | ultrason | laparoskopi
+Pap smear hücre görüntüleri için ön işleme ve veri artırma (augmentation).
+
+Akış (eğitim):  Resize(224) -> CLAHE -> rastgele artırma -> Normalize -> Tensor
+Akış (test/web): Resize(224) -> CLAHE -> Normalize -> Tensor
+
+CLAHE (Contrast Limited Adaptive Histogram Equalization) yalnızca LAB renk
+uzayının L (parlaklık) kanalına uygulanır; böylece boyanın rengi bozulmadan
+çekirdek–sitoplazma sınırı belirginleşir.
 """
+
+from __future__ import annotations
 
 import cv2
 import numpy as np
 from PIL import Image
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
-import os
-
 
 # ─────────────────────────────────────
 # Sabitler
 # ─────────────────────────────────────
-IMAGE_SIZE = 224        # EfficientNet girdi boyutu
-MEAN = [0.485, 0.456, 0.406]   # ImageNet ortalaması
-STD  = [0.229, 0.224, 0.225]   # ImageNet std
+IMAGE_SIZE = 224                       # EfficientNet-B0 / ResNet50 girdi boyutu
+MEAN = [0.485, 0.456, 0.406]           # ImageNet ortalaması
+STD = [0.229, 0.224, 0.225]            # ImageNet standart sapması
+CLAHE_CLIP = 2.0
+CLAHE_GRID = (8, 8)
 
 
 # ─────────────────────────────────────
-# CLAHE Kontrast Artırma
+# CLAHE
 # ─────────────────────────────────────
-def apply_clahe(image_bgr: np.ndarray, clip_limit: float = 2.0) -> np.ndarray:
-    """
-    CLAHE (Contrast Limited Adaptive Histogram Equalization) uygular.
-    Kolposkopi görüntülerinde doku detaylarını öne çıkarır.
-    """
+def apply_clahe(image_bgr: np.ndarray, clip_limit: float = CLAHE_CLIP) -> np.ndarray:
+    """BGR (OpenCV) görüntüye CLAHE uygular. Çıktı: BGR uint8."""
     lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)
     l_channel, a, b = cv2.split(lab)
-    clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=(8, 8))
-    l_channel = clahe.apply(l_channel)
-    enhanced = cv2.merge((l_channel, a, b))
-    return cv2.cvtColor(enhanced, cv2.COLOR_LAB2BGR)
+    l_channel = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=CLAHE_GRID).apply(l_channel)
+    return cv2.cvtColor(cv2.merge((l_channel, a, b)), cv2.COLOR_LAB2BGR)
 
 
-# ─────────────────────────────────────
-# Gürültü Giderme
-# ─────────────────────────────────────
+def apply_clahe_rgb(image_rgb: np.ndarray, clip_limit: float = CLAHE_CLIP, **_) -> np.ndarray:
+    """RGB görüntüye CLAHE uygular (Albumentations zinciri RGB çalışır). Çıktı: RGB uint8."""
+    lab = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2LAB)
+    l_channel, a, b = cv2.split(lab)
+    l_channel = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=CLAHE_GRID).apply(l_channel)
+    return cv2.cvtColor(cv2.merge((l_channel, a, b)), cv2.COLOR_LAB2RGB)
+
+
 def apply_denoising(image_bgr: np.ndarray) -> np.ndarray:
-    """
-    Gaussian blur ile hafif gürültü giderir (kolposkopi).
-    """
+    """3x3 Gauss bulanıklığı ile hafif gürültü giderme."""
     return cv2.GaussianBlur(image_bgr, (3, 3), 0)
 
 
-def apply_ultrasound_denoising(image_bgr: np.ndarray) -> np.ndarray:
+def preprocess_image(image_path: str, size: int = IMAGE_SIZE) -> np.ndarray:
     """
-    Ultrason için bilateral filter ile speckle gürültüsü azaltma.
-    Kenar bilgisini korurken speckle'ı baskırır.
+    Tek bir görüntüyü diskten okur, CLAHE + gürültü giderme uygular, yeniden boyutlar.
+    Görselleştirme / rapor için kullanılır. Döndürür: RGB uint8 [size, size, 3]
     """
-    return cv2.bilateralFilter(image_bgr, d=9, sigmaColor=75, sigmaSpace=75)
-
-
-def apply_laparoscopy_preprocessing(image_bgr: np.ndarray) -> np.ndarray:
-    """
-    Laparoskopi için parlaklık normalizasyonu + hafif aydınlatma düzeltmesi.
-    """
-    lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)
-    l, a, b = cv2.split(lab)
-    l_norm = cv2.normalize(l, None, 0, 255, cv2.NORM_MINMAX)
-    enhanced = cv2.merge((l_norm, a, b))
-    return cv2.cvtColor(enhanced, cv2.COLOR_LAB2BGR)
-
-
-# ─────────────────────────────────────
-# Ham Görüntüyü İşle
-# ─────────────────────────────────────
-def preprocess_image(image_path: str, modality: str = "kolposkopi") -> np.ndarray:
-    """
-    Tek bir görüntüyü okur, modaliteye özgü ön işleme uygular.
-
-    Args:
-        image_path: Görüntü dosyası yolu
-        modality  : 'kolposkopi' | 'ultrason' | 'laparoskopi'
-
-    Döndürür: RGB numpy array [H, W, 3]
-    """
-    img = cv2.imread(image_path)
+    img = cv2.imread(str(image_path))
     if img is None:
         raise FileNotFoundError(f"Görüntü bulunamadı: {image_path}")
-
-    if modality == "ultrason":
-        img = apply_ultrasound_denoising(img)
-        img = apply_clahe(img, clip_limit=1.5)  # Daha hafif CLAHE
-    elif modality == "laparoskopi":
-        img = apply_laparoscopy_preprocessing(img)
-        img = apply_clahe(img)
-    else:  # kolposkopi (varsayılan)
-        img = apply_clahe(img)
-        img = apply_denoising(img)
-
-    img = cv2.resize(img, (IMAGE_SIZE, IMAGE_SIZE))
-    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    return img
-
-
-def get_preprocess_fn(modality: str = "kolposkopi"):
-    """
-    Modaliteye göre uygun ön işleme fonksiyonunu döndürür.
-    Kullanım: fn = get_preprocess_fn('ultrason'); img = fn(image_bgr)
-    """
-    if modality == "ultrason":
-        def _fn(img):
-            img = apply_ultrasound_denoising(img)
-            return apply_clahe(img, clip_limit=1.5)
-        return _fn
-    elif modality == "laparoskopi":
-        def _fn(img):
-            img = apply_laparoscopy_preprocessing(img)
-            return apply_clahe(img)
-        return _fn
-    else:
-        def _fn(img):
-            img = apply_clahe(img)
-            return apply_denoising(img)
-        return _fn
+    img = cv2.resize(img, (size, size), interpolation=cv2.INTER_LINEAR)
+    img = apply_denoising(apply_clahe(img))
+    return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
 
 # ─────────────────────────────────────
-# Eğitim için Augmentation Pipeline
+# Albumentations zincirleri
 # ─────────────────────────────────────
-def get_train_transform():
-    """
-    Eğitim sırasında rastgele augmentation uygular.
-    """
-    return A.Compose([
-        A.Resize(IMAGE_SIZE, IMAGE_SIZE),
+def _base(use_clahe: bool, size: int):
+    steps = [A.Resize(size, size, interpolation=cv2.INTER_LINEAR)]
+    if use_clahe:
+        steps.append(A.Lambda(image=apply_clahe_rgb, name="clahe_rgb", p=1.0))
+    return steps
+
+
+def get_train_transform(use_clahe: bool = True, size: int = IMAGE_SIZE) -> A.Compose:
+    """Eğitim: CLAHE + rastgele geometrik ve renk artırmaları."""
+    return A.Compose(_base(use_clahe, size) + [
         A.HorizontalFlip(p=0.5),
-        A.VerticalFlip(p=0.3),
-        A.RandomRotate90(p=0.3),
-        A.Affine(translate_percent=(0.05, 0.05), scale=(0.9, 1.1), rotate=(-15, 15), p=0.5),
-        A.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1, p=0.4),
-        A.RandomBrightnessContrast(p=0.3),
-        A.GaussNoise(p=0.2),
+        A.VerticalFlip(p=0.5),
+        A.RandomRotate90(p=0.5),
+        A.Affine(translate_percent=(-0.05, 0.05), scale=(0.9, 1.1), rotate=(-20, 20),
+                 border_mode=cv2.BORDER_REFLECT_101, p=0.5),
+        A.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.15, hue=0.03, p=0.5),
+        A.GaussianBlur(blur_limit=(3, 5), p=0.1),
+        A.GaussNoise(p=0.15),
         A.Normalize(mean=MEAN, std=STD),
         ToTensorV2(),
     ])
 
 
-def get_val_transform():
-    """
-    Doğrulama/test için sadece normalize et, augmentation yapma.
-    """
-    return A.Compose([
-        A.Resize(IMAGE_SIZE, IMAGE_SIZE),
+def get_val_transform(use_clahe: bool = True, size: int = IMAGE_SIZE) -> A.Compose:
+    """Doğrulama / test / web: yalnızca CLAHE + normalize (rastgelelik yok)."""
+    return A.Compose(_base(use_clahe, size) + [
         A.Normalize(mean=MEAN, std=STD),
         ToTensorV2(),
     ])
 
 
-def get_inference_transform():
-    """
-    Tek görüntü inference için transform (web arayüzü servisi).
-    """
-    return get_val_transform()
+def get_inference_transform(use_clahe: bool = True) -> A.Compose:
+    """Tek görüntü tahmini (web/CLI) için dönüşüm; eğitimdeki doğrulama akışıyla aynıdır."""
+    return get_val_transform(use_clahe=use_clahe)
 
 
-# ─────────────────────────────────────
-# Yardımcı: PIL Image → Tensor
-# ─────────────────────────────────────
-def pil_to_tensor(pil_image: Image.Image):
-    """
-    Web upload'dan gelen PIL görüntüsünü model girişine dönüştürür.
-    """
-    import torch
-    img_np = np.array(pil_image.convert("RGB"))
-    transform = get_inference_transform()
-    augmented = transform(image=img_np)
-    tensor = augmented["image"].unsqueeze(0)  # [1, 3, H, W]
-    return tensor
+def to_model_input(image_rgb: np.ndarray, use_clahe: bool = True):
+    """RGB uint8 numpy -> [1, 3, H, W] tensör."""
+    return get_inference_transform(use_clahe)(image=image_rgb)["image"].unsqueeze(0)
+
+
+def pil_to_tensor(pil_image: Image.Image, use_clahe: bool = True):
+    """Web'den gelen PIL görüntüsünü model girişine çevirir: [1, 3, 224, 224]."""
+    return to_model_input(np.array(pil_image.convert("RGB")), use_clahe=use_clahe)
+
+
+def denormalize(tensor) -> np.ndarray:
+    """[3, H, W] normalize tensör -> RGB uint8 (görselleştirme için)."""
+    arr = tensor.detach().cpu().numpy().transpose(1, 2, 0)
+    arr = arr * np.array(STD) + np.array(MEAN)
+    return np.clip(arr * 255.0, 0, 255).astype(np.uint8)
 
 
 if __name__ == "__main__":
     print("Preprocess modülü yüklendi ✓")
-    print(f"  Hedef boyut    : {IMAGE_SIZE}x{IMAGE_SIZE}")
-    print(f"  Normalizasyon - Mean: {MEAN}")
-    print(f"  Normalizasyon - Std : {STD}")
-    print("  Desteklenen modaliteler: kolposkopi | ultrason | laparoskopi")
+    print(f"  Hedef boyut : {IMAGE_SIZE}x{IMAGE_SIZE}")
+    print(f"  CLAHE       : clip={CLAHE_CLIP}, grid={CLAHE_GRID} (LAB-L kanalı)")

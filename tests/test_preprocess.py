@@ -88,3 +88,27 @@ class TestPreprocessImage:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class TestClaheInPipeline:
+    def test_val_transform_is_deterministic(self):
+        img = make_dummy_image(120, 100)
+        t = get_val_transform()
+        a, b = t(image=img)["image"], t(image=img)["image"]
+        assert (a == b).all()
+
+    def test_clahe_changes_low_contrast_image(self):
+        import numpy as np
+        rng = np.random.default_rng(0)
+        img = (100 + rng.integers(0, 20, (128, 128, 3))).astype(np.uint8)
+        with_clahe = get_val_transform(use_clahe=True)(image=img)["image"]
+        without = get_val_transform(use_clahe=False)(image=img)["image"]
+        assert with_clahe.std() > without.std()       # CLAHE yerel kontrastı artırır
+
+    def test_clahe_rgb_matches_bgr_version(self):
+        import cv2
+        from src.preprocess import apply_clahe_rgb
+        img = make_dummy_image(64, 64)
+        rgb_out = apply_clahe_rgb(img)
+        bgr_out = apply_clahe(cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+        assert (rgb_out == cv2.cvtColor(bgr_out, cv2.COLOR_BGR2RGB)).all()
