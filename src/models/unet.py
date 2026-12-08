@@ -66,27 +66,30 @@ class UNet(nn.Module):
     """
     Standart U-Net Mimarisi (Medikal Görüntü Segmentasyonu İçin)
     n_channels: Girdi kanal sayısı (RGB için 3, Grayscale için 1)
-    n_classes: Çıktı sınıf sayısı (Sadece Lezyon Tespiti/Maskesi için 1)
+    n_classes : Çıktı sınıf sayısı (XAI-GYN: 3 -> arka plan / sitoplazma / çekirdek)
+    base      : İlk katmandaki kanal sayısı (64 = özgün U-Net; 32 daha hafif ve hızlı)
     """
-    def __init__(self, n_channels=3, n_classes=1, bilinear=False):
+    def __init__(self, n_channels=3, n_classes=1, bilinear=False, base=64):
         super(UNet, self).__init__()
         self.n_channels = n_channels
         self.n_classes = n_classes
         self.bilinear = bilinear
+        self.base = base
+        b = base
 
-        self.inc = DoubleConv(n_channels, 64)
-        self.down1 = Down(64, 128)
-        self.down2 = Down(128, 256)
-        self.down3 = Down(256, 512)
+        self.inc = DoubleConv(n_channels, b)
+        self.down1 = Down(b, 2 * b)
+        self.down2 = Down(2 * b, 4 * b)
+        self.down3 = Down(4 * b, 8 * b)
         factor = 2 if bilinear else 1
-        self.down4 = Down(512, 1024 // factor)
-        
-        self.up1 = Up(1024, 512 // factor, bilinear)
-        self.up2 = Up(512, 256 // factor, bilinear)
-        self.up3 = Up(256, 128 // factor, bilinear)
-        self.up4 = Up(128, 64, bilinear)
-        
-        self.outc = OutConv(64, n_classes)
+        self.down4 = Down(8 * b, 16 * b // factor)
+
+        self.up1 = Up(16 * b, 8 * b // factor, bilinear)
+        self.up2 = Up(8 * b, 4 * b // factor, bilinear)
+        self.up3 = Up(4 * b, 2 * b // factor, bilinear)
+        self.up4 = Up(2 * b, b, bilinear)
+
+        self.outc = OutConv(b, n_classes)
 
     def forward(self, x):
         x1 = self.inc(x)
@@ -105,36 +108,38 @@ class UNet(nn.Module):
 
 def get_unet_model(device='cpu', pretrained_path=None):
     """
-    U-Net modelini oluşturur, opsiyonel olarak ağırlıkları yükler.
+    U-Net'i kurar; pretrained_path verilirse ağırlıkları yükler.
+    Checkpoint biçimi (src/segmentation.py): {"model_state", "n_classes", "base", "size"}.
+    Dosya yoksa FileNotFoundError fırlatılır (rastgele ağırlıkla sessizce devam edilmez).
     """
-    model = UNet(n_channels=3, n_classes=1)
-    
-    if pretrained_path:
-        try:
-            model.load_state_dict(torch.load(pretrained_path, map_location=device))
-            print(f"[UNet] Model ağırlıkları yüklendi: {pretrained_path}")
-        except FileNotFoundError:
-            print(f"[UNet] Uyarı: Ağırlık dosyası bulunamadı, model rastgele başlatıldı ({pretrained_path})")
-            
+    if pretrained_path is None:
+        model = UNet(n_channels=3, n_classes=3, base=32, bilinear=True)
+    else:
+        ckpt = torch.load(pretrained_path, map_location="cpu", weights_only=False)
+        if isinstance(ckpt, dict) and "model_state" in ckpt:
+            model = UNet(n_channels=3, n_classes=ckpt.get("n_classes", 3), base=ckpt.get("base", 32),
+                         bilinear=ckpt.get("bilinear", True))   # src/segmentation.py bilinear=True ile eğitir
+            state = {k: (v.float() if v.is_floating_point() else v) for k, v in ckpt["model_state"].items()}
+            model.load_state_dict(state)
+            model.meta = {k: v for k, v in ckpt.items() if k != "model_state"}
+        else:   # eski biçim: düz state_dict
+            model = UNet(n_channels=3, n_classes=1)
+            model.load_state_dict(ckpt)
+        print(f"[UNet] Model ağırlıkları yüklendi: {pretrained_path}")
     model.to(device)
     model.eval()
     return model
 
+
 def predict_mask(unet_model, input_tensor):
     """
-    Görüntü tensörü üzerinden segmentasyon maskesi üretir.
-    input_tensor: [1, 3, H, W] boyutunda normalize edilmiş tensör
-    Döndürür: [H, W] boyutunda 0-255 arası numpy maske (beyaz=lezyon, siyah=arka plan)
+    Segmentasyon maskesi üretir. Çok sınıflı modelde çekirdek (sınıf 2) maskesi döner.
+    Döndürür: [H, W] uint8 (255 = çekirdek / lezyon, 0 = diğer)
     """
     with torch.no_grad():
         logits = unet_model(input_tensor)
-        # İkili (Binary) sınıflandırma olduğu için sigmoid ve eşik (0.5) kullanıyoruz
-        probs = torch.sigmoid(logits)
-        preds = (probs > 0.5).float()
-    
-    # Tensörü numpy'a çevir (Örn: [1, 1, 224, 224] -> [224, 224])
-    mask_np = preds.squeeze().cpu().numpy()
-    
-    # 0 ve 1 değerlerini Görüntü formatı için 0 ve 255'e genişlet
-    mask_img = (mask_np * 255).astype('uint8')
-    return mask_img
+        if logits.shape[1] == 1:
+            preds = (torch.sigmoid(logits) > 0.5).float()[:, 0]
+        else:
+            preds = (logits.argmax(dim=1) == logits.shape[1] - 1).float()
+    return (preds[0].cpu().numpy() * 255).astype('uint8')
