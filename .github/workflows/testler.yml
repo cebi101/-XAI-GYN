@@ -1,0 +1,43 @@
+name: Testler
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Bağımlılıkları kur (CPU PyTorch)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2" "torchvision>=0.17"
+          pip install -r requirements.txt
+      - name: pytest
+        env:
+          XAI_GYN_DEVICE: cpu
+          MPLBACKEND: Agg
+        run: python -m pytest tests -q
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker imajını derle
+        run: docker build -t xai-gyn:ci .
+      - name: Konteyneri başlat ve /health kontrol et
+        run: |
+          docker run -d --name xai -p 5000:5000 xai-gyn:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/health; then echo; exit 0; fi
+            sleep 3
+          done
+          docker logs xai
+          exit 1
