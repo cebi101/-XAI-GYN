@@ -1,14 +1,11 @@
-version: '3.8'
-
 services:
   web:
     build: .
+    image: xai-gyn:latest
     ports:
       - "5000:5000"
-    volumes:
-      - ./data:/app/data
-      - ./models:/app/models
     environment:
-      - FLASK_ENV=production
-      - PYTHONUNBUFFERED=1
+      - XAI_GYN_DEVICE=cpu
+      - XAI_GYN_LIME_SAMPLES=300
+      - XAI_GYN_SHAP_SAMPLES=30
     restart: unless-stopped

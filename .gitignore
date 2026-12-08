@@ -66,12 +66,14 @@ data/raw/
 *.gif
 *.tiff
 
-# Models (checkpoints, weights)
+# Models (checkpoints, weights) — yalnızca eğitilmiş son modeller repoda
 models/checkpoints/*.pth
 models/checkpoints/*.pt
 *.pth
 *.pt
-!models/checkpoints/best_model.pth
+!models/checkpoints/efficientnet_best.pth
+!models/checkpoints/resnet50_best.pth
+!models/checkpoints/unet_best.pth
 
 # Output
 output/
@@ -100,3 +102,7 @@ instance/
 !veri setleri/**/*.JPG
 !veri setleri/**/*.jpeg
 !veri setleri/**/*.png
+
+# Sonuç grafikleri (rapor için repoda tutulur)
+!sonuclar/**/*.png
+!sonuclar/**/*.jpg

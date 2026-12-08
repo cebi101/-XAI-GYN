@@ -1,0 +1,18 @@
+.git
+.gitignore
+.dockerignore
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.venv
+venv
+.vscode
+.idea
+.DS_Store
+data/processed
+data/raw
+# Eski (yanlış etiketle eğitilmiş) model; uygulama kullanmıyor
+models/checkpoints/best_model.pth
+# Eğitim kayıtları ve büyük ara çıktılar imaja gerekmez (JSON özetler kalır: /model_info için)
+sonuclar/**/*.csv
+sonuclar/**/*.txt
