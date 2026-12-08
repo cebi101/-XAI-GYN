@@ -98,3 +98,35 @@ class TestAnalyzeImage:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class TestHookCleanup:
+    def test_hooks_do_not_accumulate(self):
+        """Eski sürümde her analizde yeni kanca ekleniyor, hiç silinmiyordu."""
+        model = XAIGynModel(pretrained=False)
+        model.eval()
+        layer = model.get_gradcam_target_layers()[0]
+        before = len(layer._forward_hooks)
+        for _ in range(3):
+            analyze_image(model, make_dummy_pil())
+        assert len(layer._forward_hooks) == before
+
+    def test_context_manager_removes_hook(self):
+        model = XAIGynModel(pretrained=False).eval()
+        layer = model.get_gradcam_target_layers()[0]
+        with GradCAM(model, layer):
+            assert len(layer._forward_hooks) == 1
+        assert len(layer._forward_hooks) == 0
+
+
+class TestExplanationText:
+    def test_no_fabricated_counterfactual(self):
+        model = XAIGynModel(pretrained=False).eval()
+        text = analyze_image(model, make_dummy_pil())["explanation"]
+        assert "%15 daha az" not in text
+        assert "karar eşiği" in text
+
+    def test_threshold_from_meta(self):
+        model = XAIGynModel(pretrained=False).eval()
+        model.meta = {"use_clahe": True, "threshold": 0.0}   # her şey malign
+        assert analyze_image(model, make_dummy_pil())["class_idx"] == 1

@@ -1,298 +1,233 @@
 """
 XAI-GYN | src/xai/gradcam.py
-Grad-CAM ısı haritası üreteci — EfficientNet-B0 için optimize edilmiş
+Grad-CAM ısı haritası (Selvaraju ve ark., 2017).
+
+Fikir: Son evrişim katmanının çıktısı (aktivasyonlar) ile hedef sınıf skorunun bu
+çıktıya göre türevleri (gradyanlar) birleştirilir. Kanal başına ortalama gradyan,
+o kanalın "önem ağırlığı"dır; ağırlıklı toplam + ReLU = ısı haritası.
 """
+
+from __future__ import annotations
 
 import sys
 from pathlib import Path
-import numpy as np
+from typing import Optional
+
 import cv2
+import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import matplotlib.cm as cm
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+
+def model_meta(model) -> dict:
+    """Checkpoint'ten gelen ön işleme / eşik bilgisi (yoksa varsayılanlar)."""
+    meta = getattr(model, "meta", None) or {}
+    return {"use_clahe": meta.get("use_clahe", True), "threshold": float(meta.get("threshold", 0.5))}
 
 
 # ─────────────────────────────────────
-# Grad-CAM Sınıfı
+# Grad-CAM
 # ─────────────────────────────────────
 class GradCAM:
     """
-    Gradient-weighted Class Activation Mapping (Grad-CAM).
+    Kullanım:
+        with GradCAM(model, model.get_gradcam_target_layers()[0]) as cam:
+            heatmap = cam.generate(input_tensor, class_idx=1)   # [h, w], 0..1
 
-    Kullanımı:
-        gradcam = GradCAM(model, target_layer=model.features[-1])
-        heatmap = gradcam.generate(input_tensor, class_idx=1)
-        overlay = gradcam.overlay_on_image(original_image, heatmap)
+    Kancalar (hook) `remove()` ya da `with` bloğu bitince kaldırılır; böylece aynı
+    model üzerinde tekrar tekrar çağrıldığında kanca birikmez.
     """
 
     def __init__(self, model, target_layer):
         self.model = model
         self.target_layer = target_layer
-        self.gradients = None
-        self.activations = None
-        self._register_hooks()
+        self.activations: Optional[torch.Tensor] = None
+        self.gradients: Optional[torch.Tensor] = None
+        self._handle = target_layer.register_forward_hook(self._forward_hook)
 
-    def _register_hooks(self):
-        """İleri ve geri geçiş hook'larını kaydet."""
-        def forward_hook(module, input, output):
-            self.activations = output.detach()
+    def _forward_hook(self, module, inputs, output):
+        self.activations = output.detach()
+        if output.requires_grad:
+            output.register_hook(self._save_grad)   # tensör kancası: inplace işlemlerle güvenli
 
-        def backward_hook(module, grad_input, grad_output):
-            self.gradients = grad_output[0].detach()
+    def _save_grad(self, grad):
+        self.gradients = grad.detach()
 
-        self.target_layer.register_forward_hook(forward_hook)
-        self.target_layer.register_full_backward_hook(backward_hook)
+    def remove(self):
+        if self._handle is not None:
+            self._handle.remove()
+            self._handle = None
 
-    def generate(self, input_tensor: torch.Tensor, class_idx: int = None) -> np.ndarray:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.remove()
+
+    def __del__(self):
+        try:
+            self.remove()
+        except Exception:
+            pass
+
+    def generate(self, input_tensor: torch.Tensor, class_idx: Optional[int] = None) -> np.ndarray:
         """
-        Belirtilen sınıf için Grad-CAM ısı haritası üretir.
-
         Args:
             input_tensor: [1, 3, H, W] model girişi
-            class_idx   : Hedef sınıf (None ise tahmin edilen sınıf)
-
+            class_idx   : hedef sınıf (None -> en olası sınıf)
         Returns:
-            heatmap: [H, W] np.ndarray, değerler [0, 1] arasında
+            [h, w] float32 ısı haritası, 0..1 aralığında (EfficientNet/ResNet için 7x7)
         """
         self.model.eval()
+        device = next(self.model.parameters()).device
+        x = input_tensor.to(device)
+        with torch.enable_grad():
+            out = self.model(x)
+            if class_idx is None:
+                class_idx = int(out.argmax(dim=1).item())
+            self.model.zero_grad(set_to_none=True)
+            out[0, class_idx].backward()
 
-        # İleri geçiş
-        output = self.model(input_tensor)
-
-        # Hedef sınıf
-        if class_idx is None:
-            class_idx = output.argmax(dim=1).item()
-
-        # Geri yayılım
-        self.model.zero_grad()
-        score = output[0, class_idx]
-        score.backward()
-
-        # Global average pooling → kanal ağırlıkları
-        gradients  = self.gradients[0]    # [C, H, W]
-        activations = self.activations[0] # [C, H, W]
-
-        weights = gradients.mean(dim=(1, 2))  # [C]
-
-        # Ağırlıklı aktivasyon toplamı
-        cam = torch.zeros(activations.shape[1:], device=activations.device)
-        for i, w in enumerate(weights):
-            cam += w * activations[i]
-
-        # ReLU + normalize
-        cam = F.relu(cam)
-        cam = cam.cpu().numpy()
-
+        weights = self.gradients[0].mean(dim=(1, 2))                       # [C]
+        cam = F.relu((weights[:, None, None] * self.activations[0]).sum(0))
+        cam = cam.float().cpu().numpy()
         if cam.max() > cam.min():
             cam = (cam - cam.min()) / (cam.max() - cam.min())
+        else:
+            cam = np.zeros_like(cam)
+        return cam.astype(np.float32)
 
-        return cam
-
+    # ── görselleştirme yardımcıları ──
     @staticmethod
     def resize_heatmap(heatmap: np.ndarray, target_size: tuple) -> np.ndarray:
-        """Isı haritasını orijinal görüntü boyutuna yeniden ölçekle."""
         h, w = target_size
-        resized = cv2.resize(heatmap, (w, h), interpolation=cv2.INTER_LINEAR)
-        return resized
+        return cv2.resize(heatmap.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
 
     @staticmethod
-    def overlay_on_image(
-        original_image: np.ndarray,
-        heatmap: np.ndarray,
-        alpha: float = 0.4,
-        colormap: int = cv2.COLORMAP_JET,
-    ) -> np.ndarray:
-        """
-        Isı haritasını orijinal görüntünün üzerine süperpozisyon yapar.
-
-        Args:
-            original_image: RGB numpy array [H, W, 3], dtype=uint8
-            heatmap       : Normalize edilmiş [H, W] float array
-            alpha         : Isı haritası opaklığı (0-1)
-            colormap      : OpenCV colormap (varsayılan JET)
-
-        Returns:
-            overlay: RGB numpy array [H, W, 3]
-        """
+    def overlay_on_image(original_image: np.ndarray, heatmap: np.ndarray, alpha: float = 0.4,
+                         colormap: int = cv2.COLORMAP_JET) -> np.ndarray:
+        """Isı haritasını RGB görüntünün üzerine bindirir. Çıktı: RGB uint8."""
         h, w = original_image.shape[:2]
-
-        # Isı haritasını yeniden ölçekle
-        hm_resized = GradCAM.resize_heatmap(heatmap, (h, w))
-
-        # Renk haritası uygula (uint8)
-        hm_uint8  = (hm_resized * 255).astype(np.uint8)
-        hm_colored = cv2.applyColorMap(hm_uint8, colormap)
-        hm_colored = cv2.cvtColor(hm_colored, cv2.COLOR_BGR2RGB)
-
-        # Süperpozisyon
-        overlay = (1 - alpha) * original_image + alpha * hm_colored
-        overlay = np.clip(overlay, 0, 255).astype(np.uint8)
-        return overlay
+        hm = GradCAM.resize_heatmap(heatmap, (h, w))
+        colored = cv2.cvtColor(cv2.applyColorMap((hm * 255).astype(np.uint8), colormap), cv2.COLOR_BGR2RGB)
+        return np.clip((1 - alpha) * original_image + alpha * colored, 0, 255).astype(np.uint8)
 
     @staticmethod
-    def save_comparison(
-        original: np.ndarray,
-        overlay: np.ndarray,
-        heatmap: np.ndarray,
-        save_path: str,
-        title: str = "",
-    ):
-        """Orijinal | Isı Haritası | Overlay karşılaştırma görüntüsü kaydeder."""
-        h, w = original.shape[:2]
-        hm_resized = GradCAM.resize_heatmap(heatmap, (h, w))
+    def save_comparison(original: np.ndarray, overlay: np.ndarray, heatmap: np.ndarray,
+                        save_path: str, title: str = ""):
+        """Orijinal | Isı haritası | Bindirme karşılaştırma görseli."""
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
 
-        fig, axes = plt.subplots(1, 3, figsize=(15, 5))
-        fig.patch.set_facecolor("#0d1117")
-
-        axes[0].imshow(original)
-        axes[0].set_title("Orijinal Görüntü", color="white", fontsize=12)
-        axes[0].axis("off")
-
-        im = axes[1].imshow(hm_resized, cmap="jet")
-        axes[1].set_title("Grad-CAM Isı Haritası", color="white", fontsize=12)
-        axes[1].axis("off")
-        plt.colorbar(im, ax=axes[1])
-
-        axes[2].imshow(overlay)
-        axes[2].set_title("Süperpozisyon", color="white", fontsize=12)
-        axes[2].axis("off")
-
+        hm = GradCAM.resize_heatmap(heatmap, original.shape[:2])
+        fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+        for ax, img, t in zip(axes, (original, hm, overlay), ("Orijinal", "Grad-CAM", "Bindirme")):
+            im = ax.imshow(img, cmap="jet" if img.ndim == 2 else None)
+            ax.set_title(t)
+            ax.axis("off")
         if title:
-            fig.suptitle(title, color="white", fontsize=14, y=1.02)
-
-        for ax in axes:
-            ax.set_facecolor("#0d1117")
-
+            fig.suptitle(title)
         plt.tight_layout()
         Path(save_path).parent.mkdir(parents=True, exist_ok=True)
-        plt.savefig(save_path, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
-        plt.close()
-        print(f"[Grad-CAM] Karşılaştırma kaydedildi: {save_path}")
+        plt.savefig(save_path, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+
+
+def gradcam_map(model, input_tensor: torch.Tensor, class_idx: Optional[int] = None) -> np.ndarray:
+    """Tek seferlik Grad-CAM (kancayı ekler, haritayı üretir, kancayı kaldırır)."""
+    with GradCAM(model, model.get_gradcam_target_layers()[0]) as cam:
+        return cam.generate(input_tensor, class_idx)
+
+
+def heatmap_location_text(heatmap: np.ndarray, top_fraction: float = 0.2) -> str:
+    """Isı haritasının en yoğun bölgesinin görüntüdeki konumunu sade dille söyler."""
+    hm = GradCAM.resize_heatmap(heatmap, (100, 100))
+    thr = np.quantile(hm, 1 - top_fraction)
+    ys, xs = np.nonzero(hm >= thr)
+    if len(xs) == 0:
+        return "belirgin bir odak yok"
+    cy, cx = ys.mean() / 100, xs.mean() / 100
+    if abs(cx - 0.5) < 0.17 and abs(cy - 0.5) < 0.17:
+        return "görüntünün merkezinde"
+    v = "üst" if cy < 0.4 else ("alt" if cy > 0.6 else "")
+    h = "sol" if cx < 0.4 else ("sağ" if cx > 0.6 else "")
+    return f"görüntünün {(v + ' ' + h).strip() or 'orta'} kısmında"
 
 
 # ─────────────────────────────────────
-# Yardımcı: Tek Görüntüden Sonuç Üret
+# Tek görüntü analizi
 # ─────────────────────────────────────
-def analyze_image(
-    model,
-    image_input,
-    class_names: list = None,
-    save_path: str = None,
-) -> dict:
+def analyze_image(model, image_input, class_names: list = None, save_path: str = None,
+                  threshold: Optional[float] = None) -> dict:
     """
-    Tek görüntü için tahmin + Grad-CAM üretir.
+    Tek görüntü için tahmin + Grad-CAM.
 
-    Args:
-        model       : Eğitilmiş XAIGynModel
-        image_input : PIL.Image veya str (dosya yolu)
-        class_names : ["benign", "malign"]
-        save_path   : Karşılaştırma görseli kayıt yolu (isteğe bağlı)
-
-    Returns:
-        dict: {
-            "class_idx": int,
-            "class_name": str,
-            "confidence": float,
-            "probabilities": [benign_prob, malign_prob],
-            "heatmap": np.ndarray,
-            "overlay": np.ndarray,
-            "original": np.ndarray,
-        }
+    Returns: class_idx, class_name, confidence, probabilities [benign, malign],
+             heatmap (7x7, 0..1), overlay (orijinal boyutta RGB), original, explanation, threshold
     """
-    if class_names is None:
-        class_names = ["Benign", "Malign"]
+    from src.preprocess import pil_to_tensor
 
-    # Görüntüyü yükle
-    if isinstance(image_input, str):
+    class_names = class_names or ["Benign", "Malign"]
+    if isinstance(image_input, (str, Path)):
         pil_img = Image.open(image_input).convert("RGB")
     elif isinstance(image_input, Image.Image):
         pil_img = image_input.convert("RGB")
     else:
-        raise TypeError("image_input PIL.Image veya str olmalı")
+        raise TypeError("image_input PIL.Image veya dosya yolu olmalı")
 
-    # Orijinali sakla
-    original_np = np.array(pil_img)
-
-    # Preprocess
-    from src.preprocess import pil_to_tensor
-    input_tensor = pil_to_tensor(pil_img)
-    input_tensor.requires_grad_(True)
-
+    meta = model_meta(model)
+    thr = meta["threshold"] if threshold is None else float(threshold)
+    original = np.array(pil_img)
     device = next(model.parameters()).device
-    input_tensor = input_tensor.to(device)
+    x = pil_to_tensor(pil_img, use_clahe=meta["use_clahe"]).to(device)
 
-    # Grad-CAM
-    target_layers = model.get_gradcam_target_layers()
-    gradcam = GradCAM(model, target_layer=target_layers[0])
+    model.eval()
+    with torch.no_grad():
+        probs = torch.softmax(model(x), dim=1)[0].float().cpu().numpy()
+    malign_prob = float(probs[1])
+    class_idx = 1 if malign_prob >= thr else 0
+    confidence = float(probs[class_idx])
 
-    # Tahmin yap
-    with torch.enable_grad():
-        output = model(input_tensor)
-
-    probs     = torch.softmax(output, dim=1)[0]
-    class_idx = probs.argmax().item()
-    confidence = probs[class_idx].item()
-
-    # Isı haritası üret
-    heatmap = gradcam.generate(input_tensor, class_idx=class_idx)
-    overlay = GradCAM.overlay_on_image(original_np, heatmap, alpha=0.45)
-
-    # Karar açıklaması üret
-    malign_prob = probs[1].item()
-    explanation = _generate_explanation(class_idx, confidence, malign_prob, class_names)
+    heatmap = gradcam_map(model, x, class_idx)
+    overlay = GradCAM.overlay_on_image(original, heatmap, alpha=0.45)
+    explanation = _generate_explanation(class_idx, confidence, malign_prob, class_names, heatmap, thr)
 
     if save_path:
-        title = f"Tahmin: {class_names[class_idx]} ({confidence*100:.1f}%)"
-        GradCAM.save_comparison(original_np, overlay, heatmap, save_path, title)
-
+        GradCAM.save_comparison(original, overlay, heatmap, save_path,
+                                f"Tahmin: {class_names[class_idx]} (%{confidence * 100:.1f})")
     return {
-        "class_idx"    : class_idx,
-        "class_name"   : class_names[class_idx],
-        "confidence"   : confidence,
-        "probabilities": probs.detach().cpu().numpy().tolist(),
-        "heatmap"      : heatmap,
-        "overlay"      : overlay,
-        "original"     : original_np,
-        "explanation"  : explanation,
+        "class_idx": class_idx,
+        "class_name": class_names[class_idx],
+        "confidence": confidence,
+        "probabilities": [float(probs[0]), float(probs[1])],
+        "heatmap": heatmap,
+        "overlay": overlay,
+        "original": original,
+        "explanation": explanation,
+        "threshold": thr,
     }
 
 
-def _generate_explanation(class_idx: int, confidence: float, malign_prob: float, class_names: list) -> str:
-    """Karar için açıklama metni üretir (counterfactual dahil)."""
-    class_name = class_names[class_idx]
-    conf_pct = confidence * 100
-
-    if class_idx == 1:  # Malign
-        threshold = malign_prob - 0.15
-        explanation = (
-            f"🔴 Tahmin: {class_name} ({conf_pct:.1f}% güven)\n\n"
-            f"Model, görüntüdeki düzensiz lezyon sınır yapısı ve yüksek sinyal "
-            f"yoğunluğu bölgelerine dayanarak malign sınıflandırma yaptı.\n\n"
-            f"**Isı haritası**, modelin dikkat ettiği kritik bölgeleri kırmızı/sarı "
-            f"tonlarıyla göstermektedir.\n\n"
-            f"⚠️ Karşı-olgusal analiz: Lezyon sınır düzensizliği %15 daha az "
-            f"belirgin olsaydı, malign riski {threshold*100:.1f}% seviyesine düşecek "
-            f"ve benign sınıfa girecekti."
-        )
-    else:  # Benign
-        explanation = (
-            f"🟢 Tahmin: {class_name} ({conf_pct:.1f}% güven)\n\n"
-            f"Model görüntüde belirgin bir malign lezyon bulgusu tespit etmedi. "
-            f"Doku yapısı ve renk dağılımı normal sınırlar içinde.\n\n"
-            f"**Isı haritası**, modelin dikkat ettiği bölgeleri göstermektedir. "
-            f"Yüksek yoğunluklu alanların sınırlı ve homojen dağılımı benign "
-            f"sınıflandırmayı desteklemektedir.\n\n"
-            f"ℹ️ Karşı-olgusal analiz: Malign riski ({malign_prob*100:.1f}%) eşik "
-            f"değerin ({50:.0f}%) altında kalmıştır."
-        )
-
-    return explanation
+def _generate_explanation(class_idx: int, confidence: float, malign_prob: float, class_names: list,
+                          heatmap: Optional[np.ndarray] = None, threshold: float = 0.5) -> str:
+    """
+    Yalnızca ölçülen değerlere dayanan açıklama metni.
+    (Önceki sürümdeki sabit "%15 daha az belirgin olsaydı" cümlesi hesaplanmadığı için kaldırıldı;
+    gerçek karşı-olgusal analiz src/xai/counterfactual.py içindedir.)
+    """
+    icon = "🔴" if class_idx == 1 else "🟢"
+    lines = [
+        f"{icon} Tahmin: {class_names[class_idx]} (güven %{confidence * 100:.1f})",
+        f"Malign olasılığı %{malign_prob * 100:.1f}; karar eşiği %{threshold * 100:.0f}.",
+    ]
+    if heatmap is not None:
+        lines.append(f"Grad-CAM: modelin bu karar için en çok dikkat ettiği bölge {heatmap_location_text(heatmap)}.")
+    lines.append("Not: Isı haritası modelin nereye baktığını gösterir; tıbbi bir nedensellik kanıtı değildir.")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
