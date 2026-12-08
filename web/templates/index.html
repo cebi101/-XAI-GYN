@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XAI-GYN | Akıllı Jinekolojik Görüntü Analizi</title>
-  <meta name="description" content="Açıklanabilir Yapay Zeka ile Kadın Hastalıklarında Klinik Karar Destek Sistemi" />
+  <title>XAI-GYN | Pap Smear Hücre Analizi</title>
+  <meta name="description" content="Açıklanabilir Yapay Zekâ ile servikal (Pap smear) hücre görüntülerinde benign/malign sınıflandırma" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/css/style.css" />
@@ -55,20 +55,20 @@
   <div class="hero-content">
     <div class="hero-badge">
       <span class="badge-dot"></span>
-      Açıklanabilir Yapay Zeka · Versiyon 1.0
+      Açıklanabilir Yapay Zekâ · Sürüm 2.0
     </div>
     <h1 class="hero-title">
-      Jinekolojik Görüntü<br/>
-      <span class="gradient-text">AI Analizi</span>
+      Pap Smear Hücre<br/>
+      <span class="gradient-text">Açıklanabilir AI Analizi</span>
     </h1>
     <p class="hero-desc">
-      Ultrason · Kolposkopi · Laparoskopi görüntülerinde benign/malign sınıflandırma
-      · Grad-CAM / LIME / SHAP · Karşı-olgusal açıklama · Klinik karar destek
+      Servikal hücre görüntülerinde benign / malign sınıflandırma
+      · Grad-CAM / LIME / SHAP · Karşı-olgusal analiz · U-Net hücre segmentasyonu
     </p>
     <div class="hero-stats">
       <div class="stat-item">
-        <span class="stat-val">EfficientNet-B0</span>
-        <span class="stat-lbl">Model Mimarisi</span>
+        <span class="stat-val">EfficientNet-B0 · ResNet50</span>
+        <span class="stat-lbl">Transfer öğrenme</span>
       </div>
       <div class="stat-divider"></div>
       <div class="stat-item">
@@ -77,8 +77,8 @@
       </div>
       <div class="stat-divider"></div>
       <div class="stat-item">
-        <span class="stat-val">3 Modalite</span>
-        <span class="stat-lbl">Ultrason · Kolposkopi · Laparoskopi</span>
+        <span class="stat-val">1.061 hücre · 13 sınıf</span>
+        <span class="stat-lbl">Normal · Displazi · Karsinom</span>
       </div>
     </div>
   </div>
@@ -93,17 +93,7 @@
       <div class="card-icon upload-icon">📤</div>
       <div>
         <h2 class="card-title">Görüntü Yükle</h2>
-        <p class="card-subtitle">Tıbbi görüntü seçin veya sürükleyin</p>
-      </div>
-    </div>
-
-    <!-- Modalite Seçimi -->
-    <div class="option-group" id="modalityGroup">
-      <label class="option-label">🦷 Görüntü Türü</label>
-      <div class="option-buttons" role="group" aria-label="Görüntü Türü">
-        <button class="opt-btn active" id="mod-kolposkopi" data-value="kolposkopi" type="button">🔍 Kolposkopi</button>
-        <button class="opt-btn" id="mod-ultrason" data-value="ultrason" type="button">🟦 Ultrason</button>
-        <button class="opt-btn" id="mod-laparoskopi" data-value="laparoskopi" type="button">🔬 Laparoskopi</button>
+        <p class="card-subtitle">Tek hücre Pap smear görüntüsü seçin veya sürükleyin</p>
       </div>
     </div>
 
@@ -119,7 +109,7 @@
 
     <!-- Model Mimarisi Seçimi -->
     <div class="option-group" id="modelTypeGroup">
-      <label class="option-label">🧬 Model Mimarisi (Çoklu Karşılaştırma)</label>
+      <label class="option-label">🧬 Model Mimarisi</label>
       <div class="option-buttons" role="group" aria-label="Model Mimarisi">
         <button class="opt-btn active" id="model-eff" data-value="efficientnet" type="button">⚡ EfficientNet-B0 (Varsayılan)</button>
         <button class="opt-btn" id="model-res" data-value="resnet50" type="button">🛡️ ResNet50</button>
@@ -191,11 +181,11 @@
         </div>
         <div class="step-item" id="step3">
           <div class="step-dot"></div>
-          <span>Grad-CAM</span>
+          <span>XAI + Segmentasyon</span>
         </div>
         <div class="step-item" id="step4">
           <div class="step-dot"></div>
-          <span>Açıklama</span>
+          <span>Karşı-olgusal</span>
         </div>
       </div>
     </div>
@@ -214,6 +204,10 @@
             <p class="card-subtitle" id="processingTime"></p>
           </div>
           <div class="model-badge" id="modelBadge">Demo Modu</div>
+        </div>
+
+        <div class="demo-warning" id="demoWarning" style="display:none">
+          ⚠️ Eğitilmiş model dosyası bulunamadı: sonuçlar rastgele ağırlıklarla üretildi ve anlamsızdır.
         </div>
 
         <!-- Lezyon Tespiti Bantı -->
@@ -279,7 +273,7 @@
         <div class="card-icon">🗺️</div>
         <div>
           <h2 class="card-title">XAI Görselleştirme</h2>
-          <p class="card-subtitle" id="xaiVisualLabel">Modelin dikkat ettiği bölgeler — kırmızı = yüksek risk</p>
+          <p class="card-subtitle" id="xaiVisualLabel">Modelin karar verirken dikkat ettiği bölgeler — kırmızı = yüksek önem</p>
         </div>
       </div>
 
@@ -293,18 +287,52 @@
           <img id="heatmapImg" alt="Isı Haritası" class="result-img" />
         </div>
         <div class="img-panel">
-          <div class="img-label">📐 Lezyon Sınırı (U-Net)</div>
+          <div class="img-label">📐 Hücre / Çekirdek Sınırı (U-Net)</div>
           <img id="segmentationImg" alt="U-Net Segmentasyon" class="result-img" />
+          <div class="seg-stats" id="segStats"></div>
         </div>
         <div class="img-panel highlight-panel">
           <div class="img-label" id="overlayLabel">🎯 Süperpozisyon (XAI Overlay)</div>
           <img id="overlayImg" alt="XAI Overlay" class="result-img" />
           <div class="overlay-legend">
-            <span class="legend-item"><span class="legend-color cold"></span> Düşük Risk</span>
-            <span class="legend-item"><span class="legend-color hot"></span> Yüksek Risk</span>
+            <span class="legend-item"><span class="legend-color cold"></span> Düşük önem</span>
+            <span class="legend-item"><span class="legend-color hot"></span> Yüksek önem</span>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Karşı-olgusal analiz -->
+    <div class="card cf-card" id="cfCard">
+      <div class="card-header">
+        <div class="card-icon">🔁</div>
+        <div>
+          <h2 class="card-title">Karşı-Olgusal Analiz</h2>
+          <p class="card-subtitle">Görüntü bulanık, daha parlak/karanlık ya da farklı kontrastta olsaydı karar değişir miydi?</p>
+        </div>
+      </div>
+      <div class="cf-grid">
+        <div class="img-panel cf-plot-panel">
+          <img id="cfPlotImg" alt="Karşı-olgusal eğriler" class="result-img cf-plot" />
+        </div>
+        <div class="img-panel">
+          <div class="img-label" id="cfImgLabel">Kararı değiştiren en küçük değişiklik</div>
+          <img id="cfImg" alt="Karşı-olgusal görüntü" class="result-img" />
+          <div class="seg-stats" id="cfStats"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model başarımı -->
+    <div class="card perf-card" id="perfCard" style="display:none">
+      <div class="card-header">
+        <div class="card-icon">📊</div>
+        <div>
+          <h2 class="card-title">Model Başarımı</h2>
+          <p class="card-subtitle">5 katlı çapraz doğrulama (ortalama ± std) ve modelin hiç görmediği ayrı test seti</p>
+        </div>
+      </div>
+      <div class="perf-table-wrap" id="perfTable"></div>
     </div>
 
     <!-- Yeniden Analiz -->
@@ -313,7 +341,7 @@
         🔄 Yeni Analiz Yap
       </button>
       <button class="btn btn-primary btn-lg" id="downloadBtn" type="button">
-        ⬇️ Sonucu İndir
+        ⬇️ PDF Rapor İndir
       </button>
     </div>
 
@@ -334,15 +362,15 @@
   <div class="footer-inner">
     <div class="footer-brand">XAI-GYN v2.0</div>
     <div class="footer-links">
-      <span>EfficientNet-B0</span>
+      <span>EfficientNet-B0 · ResNet50</span>
       <span>·</span>
-      <span>Grad-CAM · LIME · SHAP</span>
+      <span>Grad-CAM · LIME · SHAP · Karşı-olgusal</span>
       <span>·</span>
-      <span>Kolposkopi · Ultrason · Laparoskopi</span>
+      <span>U-Net</span>
       <span>·</span>
       <span>Flask</span>
     </div>
-    <div class="footer-note">Araştırma Prototipi · Klinik tanı amaçlı değildir</div>
+    <div class="footer-note">Araştırma / eğitim prototipi · Klinik tanı aracı değildir · Mühendisler için Bilgisayar Programlama dönem projesi</div>
   </div>
 </footer>
 

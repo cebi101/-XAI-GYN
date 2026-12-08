@@ -1,113 +1,160 @@
 """
 XAI-GYN | web/app.py
-Flask REST API — goruntu al, tahmin yap, XAI aciklamasi donur
-Desteklenen XAI     : Grad-CAM | LIME | SHAP
-Desteklenen Modalite: Kolposkopi | Ultrason | Laparoskopi
+Flask REST API: Pap smear hücre görüntüsü al → sınıflandır → açıkla.
+
+Uç noktalar:
+    GET  /             Web arayüzü
+    GET  /health       Sunucu ve model durumu
+    GET  /model_info   Eğitim/test metrikleri (sonuclar/ klasöründen)
+    POST /predict      Görüntü analizi (form-data: image, xai_method, model_type)
+    POST /generate_pdf PDF rapor (JSON: /predict yanıtı)
+
+Çalıştırma:
+    python web/app.py                    # http://localhost:5050
+    gunicorn -b 0.0.0.0:5000 --chdir web app:app
 """
 
-import sys
-import io
+from __future__ import annotations
+
 import base64
+import io
+import json
+import os
+import sys
+import threading
 import time
 from pathlib import Path
+from typing import Dict, Optional
 
-from flask import Flask, request, jsonify, render_template
-from flask_cors import CORS
-from PIL import Image
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
+import cv2
 import numpy as np
 import torch
-import cv2
+from flask import Flask, jsonify, render_template, request
+from PIL import Image, UnidentifiedImageError
 
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-# ─────────────────────────────────────
-# Flask uygulamasi
-# ─────────────────────────────────────
+from src.model import SUPPORTED_MODELS, get_device  # noqa: E402
+
+CHECKPOINT_DIR = ROOT / "models" / "checkpoints"
+RESULTS_DIR = ROOT / "sonuclar"
+SUPPORTED_EXTENSIONS = {"jpg", "jpeg", "png", "bmp", "tif", "tiff"}
+VALID_XAI_METHODS = ("gradcam", "lime", "shap")
+MIN_IMAGE_SIDE = 8
+DISPLAY_SIZE = 400
+CLASS_NAMES = ["Benign", "Malign"]
+# Web'de yanıt süresi için daha az örnek (karşılaştırma betiği 500 / 50 kullanır)
+WEB_LIME_SAMPLES = int(os.environ.get("XAI_GYN_LIME_SAMPLES", 300))
+WEB_SHAP_SAMPLES = int(os.environ.get("XAI_GYN_SHAP_SAMPLES", 30))
+
 app = Flask(__name__, template_folder="templates", static_folder="static")
-CORS(app)
-app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024  # 32 MB
-
-_model        = None
-_device       = "cpu"
-_model_loaded = False
-
-SUPPORTED_EXTENSIONS = {"jpg", "jpeg", "png", "bmp", "tiff", "tif"}
-CHECKPOINT_PATH      = ROOT / "models" / "checkpoints" / "best_model.pth"
-VALID_XAI_METHODS    = ("gradcam", "lime", "shap")
-VALID_MODALITIES     = ("kolposkopi", "ultrason", "laparoskopi")
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024   # 32 MB
+app.json.ensure_ascii = False
 
 
 # ─────────────────────────────────────
-# Model Yukleme (Singleton)
+# Model servisi
 # ─────────────────────────────────────
-_models = {} # dict of models by type
-_unet_model = None
-_unet_is_demo = True
-_device = "cpu"
+class ModelService:
+    """
+    Modelleri ilk ihtiyaçta bir kez yükler ve paylaşır.
 
-def get_model(model_type="efficientnet"):
-    global _models, _unet_model, _unet_is_demo, _device
-    
-    _device = "cuda" if torch.cuda.is_available() else "cpu"
-    
-    # Base/Classification Model
-    if model_type not in _models:
-        from src.model import get_model as build_model, load_checkpoint
-        
-        # Check if requested model type has a checkpoint
-        custom_ckpt = ROOT / "models" / "checkpoints" / f"{model_type}_best.pth"
-        if custom_ckpt.exists():
-            print(f"[App] Checkpoint yukleniyor: {custom_ckpt}")
-            _models[model_type] = load_checkpoint(str(custom_ckpt), device=_device, fallback_type=model_type)
-        elif CHECKPOINT_PATH.exists() and model_type == "efficientnet":
-            # legacy check for default efficientnet
-            print(f"[App] Varsayılan Checkpoint yukleniyor: {CHECKPOINT_PATH}")
-            _models[model_type] = load_checkpoint(str(CHECKPOINT_PATH), device=_device, fallback_type=model_type)
-        else:
-            print(f"[App] Checkpoint bulunamadi — demo modu ({model_type})")
-            _models[model_type] = build_model(device=_device, pretrained=False, model_type=model_type)
-            _models[model_type].eval()
-            
-    # U-Net Yükleme (Singleton for UNET)
-    if _unet_model is None:
-        from src.models.unet import get_unet_model
-        UNET_CKPT = ROOT / "models" / "checkpoints" / "unet_best.pth"
-        if UNET_CKPT.exists():
-            _unet_model = get_unet_model(device=_device, pretrained_path=str(UNET_CKPT))
-            _unet_is_demo = False
-        else:
-            _unet_model = get_unet_model(device=_device, pretrained_path=None)
-            _unet_is_demo = True
-            
-    return _models[model_type], _unet_model, _device
+    Grad-CAM modele geçici kanca taktığı için aynı modelde eşzamanlı iki analiz
+    birbirini bozabilir; bu yüzden analizler bir kilitle sırayla çalıştırılır.
+    """
+
+    def __init__(self, checkpoint_dir: Path = CHECKPOINT_DIR, device: Optional[str] = None):
+        self.checkpoint_dir = Path(checkpoint_dir)
+        self.device = device or os.environ.get("XAI_GYN_DEVICE") or get_device()
+        self._models: Dict[str, torch.nn.Module] = {}
+        self._unet = None
+        self._unet_checked = False
+        self._background = None
+        self.lock = threading.Lock()
+
+    def checkpoint_path(self, model_type: str) -> Path:
+        return self.checkpoint_dir / f"{model_type}_best.pth"
+
+    def available(self, model_type: str) -> bool:
+        return self.checkpoint_path(model_type).exists()
+
+    def classifier(self, model_type: str):
+        """Eğitilmiş sınıflandırıcıyı döndürür; checkpoint yoksa açıkça işaretlenmiş demo model."""
+        if model_type not in self._models:
+            from src.model import XAIGynModel, load_checkpoint
+            path = self.checkpoint_path(model_type)
+            if path.exists():
+                model = load_checkpoint(str(path), device=self.device)
+                model.is_demo = False
+            else:
+                print(f"[App] UYARI: {path} yok — DEMO model (rastgele ağırlık, sonuçlar anlamsız)")
+                model = XAIGynModel(pretrained=False, model_type=model_type).to(self.device).eval()
+                model.meta = {"use_clahe": True, "threshold": 0.5}
+                model.is_demo = True
+            self._models[model_type] = model
+        return self._models[model_type]
+
+    def unet(self):
+        """Eğitilmiş U-Net (yoksa None — sahte segmentasyon çizilmez)."""
+        if not self._unet_checked:
+            self._unet_checked = True
+            path = self.checkpoint_dir / "unet_best.pth"
+            if path.exists():
+                from src.models.unet import get_unet_model
+                self._unet = get_unet_model(device=self.device, pretrained_path=str(path))
+        return self._unet
+
+    def shap_background(self, use_clahe: bool):
+        if self._background is None:
+            from src.xai.shap_explain import load_background
+            self._background = load_background(use_clahe=use_clahe)
+        return self._background
+
+
+service = ModelService()
 
 
 # ─────────────────────────────────────
-# Yardimcilar
+# Yardımcılar
 # ─────────────────────────────────────
-def ndarray_to_b64(arr: np.ndarray, fmt: str = "PNG") -> str:
-    pil = Image.fromarray(arr.astype(np.uint8))
+def to_b64_png(arr_or_pil) -> str:
+    pil = arr_or_pil if isinstance(arr_or_pil, Image.Image) else Image.fromarray(np.asarray(arr_or_pil).astype(np.uint8))
     buf = io.BytesIO()
-    pil.save(buf, format=fmt)
-    return base64.b64encode(buf.getvalue()).decode("utf-8")
+    pil.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def pil_to_b64(pil_img: Image.Image, fmt: str = "PNG") -> str:
-    buf = io.BytesIO()
-    pil_img.save(buf, format=fmt)
-    return base64.b64encode(buf.getvalue()).decode("utf-8")
+def display_resize(rgb: np.ndarray, size: int = DISPLAY_SIZE) -> np.ndarray:
+    """Uzun kenarı `size` olacak şekilde, en-boy oranını koruyarak büyütür/küçültür."""
+    h, w = rgb.shape[:2]
+    s = size / max(h, w)
+    interp = cv2.INTER_CUBIC if s > 1 else cv2.INTER_AREA
+    return cv2.resize(rgb, (max(1, round(w * s)), max(1, round(h * s))), interpolation=interp)
 
 
-def colorize_heatmap(heatmap: np.ndarray, size: int = 400) -> np.ndarray:
-    hm_u8     = (heatmap * 255).astype(np.uint8)
-    hm_r      = cv2.resize(hm_u8, (size, size))
-    hm_color  = cv2.applyColorMap(hm_r, cv2.COLORMAP_JET)
-    return cv2.cvtColor(hm_color, cv2.COLOR_BGR2RGB)
+def colorize(heat: np.ndarray, shape) -> np.ndarray:
+    h, w = shape[:2]
+    hm = cv2.resize(heat.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+    return cv2.cvtColor(cv2.applyColorMap((np.clip(hm, 0, 1) * 255).astype(np.uint8), cv2.COLORMAP_JET),
+                        cv2.COLOR_BGR2RGB)
+
+
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def bad_request(msg: str, code: int = 400):
+    return jsonify({"error": msg}), code
 
 
 # ─────────────────────────────────────
-# Routes
+# Uç noktalar
 # ─────────────────────────────────────
 @app.route("/")
 def index():
@@ -116,235 +163,176 @@ def index():
 
 @app.route("/health")
 def health():
+    models = {m: service.available(m) for m in SUPPORTED_MODELS}
     return jsonify({
-        "status"      : "ok",
-        "model_status": "checkpoint" if CHECKPOINT_PATH.exists() else "demo",
-        "device"      : _device if _model_loaded else "not_loaded",
-        "timestamp"   : time.time(),
+        "status": "ok",
+        "model_status": "checkpoint" if any(models.values()) else "demo",
+        "models": models,
+        "unet": (CHECKPOINT_DIR / "unet_best.pth").exists(),
+        "device": service.device,
+        "timestamp": time.time(),
     })
+
+
+@app.route("/model_info")
+def model_info():
+    info = {}
+    for m in SUPPORTED_MODELS:
+        cv = load_json(RESULTS_DIR / "capraz_dogrulama" / f"{m}_cv_ozet.json")
+        te = load_json(RESULTS_DIR / "test" / f"{m}_test_sonuclari.json")
+        info[m] = {
+            "cv_mean": cv and cv.get("mean"),
+            "cv_std": cv and cv.get("std"),
+            "test": te and {k: te["esik_0.5"][k] for k in
+                            ("accuracy", "auc_roc", "f1_malign", "sensitivity", "specificity")},
+            "test_ci95": te and te.get("ci95_esik_0.5"),
+            "n_test": te and te.get("n_test"),
+        }
+    info["unet"] = load_json(RESULTS_DIR / "segmentasyon" / "unet_sonuclari.json")
+    return jsonify(info)
 
 
 @app.route("/predict", methods=["POST"])
 def predict():
-    """
-    Ana tahmin endpoint'i.
-
-    Form Parametreleri:
-        image      : goruntu dosyasi (zorunlu)
-        xai_method : gradcam | lime | shap          (varsayilan: gradcam)
-        modality   : kolposkopi | ultrason | laparoskopi (varsayilan: kolposkopi)
-
-    Yanit JSON:
-        class_name, class_idx, confidence, probabilities,
-        explanation, original_b64, overlay_b64, heatmap_b64,
-        xai_method, modality, processing_ms, model_status,
-        lezyon_detected
-    """
     t0 = time.time()
 
-    # Girdi kontrolleri
-    if "image" not in request.files:
-        return jsonify({"error": "Goruntu dosyasi bulunamadi ('image' alani gerekli)."}), 400
-    file = request.files["image"]
+    # ── Girdi kontrolleri ──
+    file = request.files.get("image")
+    if file is None:
+        return bad_request("Görüntü dosyası bulunamadı ('image' alanı gerekli).")
     if not file.filename:
-        return jsonify({"error": "Dosya adi bos."}), 400
-    ext = file.filename.rsplit(".", 1)[-1].lower()
+        return bad_request("Dosya adı boş.")
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
     if ext not in SUPPORTED_EXTENSIONS:
-        return jsonify({"error": f"Desteklenmeyen dosya turu: .{ext}"}), 400
-
+        return bad_request(f"Desteklenmeyen dosya türü: .{ext or '?'} (JPG, PNG, BMP, TIFF)")
     xai_method = request.form.get("xai_method", "gradcam").lower()
-    modality   = request.form.get("modality",   "kolposkopi").lower()
-    model_type = request.form.get("model_type", "efficientnet").lower()
-    
     if xai_method not in VALID_XAI_METHODS:
         xai_method = "gradcam"
-    if modality not in VALID_MODALITIES:
-        modality = "kolposkopi"
-    if model_type not in ["efficientnet", "resnet50"]:
+    model_type = request.form.get("model_type", "efficientnet").lower()
+    if model_type not in SUPPORTED_MODELS:
         model_type = "efficientnet"
+    try:
+        pil_img = Image.open(io.BytesIO(file.read())).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        return bad_request("Dosya okunamadı: geçerli bir görüntü değil.")
+    if min(pil_img.size) < MIN_IMAGE_SIDE:
+        return bad_request(f"Görüntü çok küçük ({pil_img.size[0]}x{pil_img.size[1]} px).")
 
     try:
-        pil_img       = Image.open(io.BytesIO(file.read())).convert("RGB")
-        model, unet_model, device = get_model(model_type=model_type)
-
-        # Modality'e ozgu on islem notu
-        modality_notes = {
-            "kolposkopi" : "Kolposkopi goruntusu: CLAHE kontrast artirma uygulandı.",
-            "ultrason"   : "Ultrason goruntusu: Speckle gurultu azaltma + bilateral filtre uygulandı.",
-            "laparoskopi": "Laparoskopi goruntusu: CLAHE + parlaklik normalizasyonu uygulandı.",
-        }
-
-        # ── Lezyon tespiti (confidence esigi uzerinden) ──
-        from src.xai.gradcam import analyze_image
-        gradcam_result  = analyze_image(model, pil_img)
-        malign_prob     = gradcam_result["probabilities"][1]
-        lezyon_detected = malign_prob > 0.3  # %30 uzerinde malign riski = lezyon var
-
-        # ── Counterfactual (Karşı-Olgusal) XAI Analizi ──
-        try:
-            from src.xai.counterfactual import generate_counterfactual_explanation
-            current_class = gradcam_result["class_name"]
-            cf_text = generate_counterfactual_explanation(model, pil_img, malign_prob, current_class, device)
-        except Exception as e:
-            print(f"[App] Counterfactual hatasi: {e}")
-            cf_text = ""
-
-        # Base64 donusumleri
-        original_b64 = pil_to_b64(pil_img.resize((400, 400)))
-        heatmap_b64  = ndarray_to_b64(colorize_heatmap(gradcam_result["heatmap"]))
-
-        # ── U-Net Segmentasyon Üretimi (Hastalık Sınır Çizimi) ──
-        try:
-            original_resized = np.array(pil_img.resize((400, 400)))
-            
-            if not _unet_is_demo:
-                from src.preprocess import pil_to_tensor
-                from src.models.unet import predict_mask
-                # Real Mod: Eğitilmiş U-Net sonucunu kullan
-                img_tensor = pil_to_tensor(pil_img).to(device)
-                binary_mask = predict_mask(unet_model, img_tensor)
-                mask_400 = cv2.resize(binary_mask, (400, 400), interpolation=cv2.INTER_NEAREST)
-                contours_400, _ = cv2.findContours(mask_400, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                segmented_img_np = cv2.drawContours(original_resized.copy(), contours_400, -1, (0, 255, 0), 2)
-            else:
-                # ── Demo Modu Fallback (Kesin Çözüm v8 - LASER PRECISION) ──
-                try:
-                    raw_hm = gradcam_result["heatmap"]
-                    mh, mw = raw_hm.shape
-                    
-                    # 1. Ham haritadaki en sıcak bölgeleri (threshold > 0.8) bul
-                    # Not: max_v bazen 0 olabilir, hata kontrolünü yapalım
-                    max_v = np.max(raw_hm)
-                    thresh = max_v * 0.85 if max_v > 0.1 else 0.5
-                    y_indices, x_indices = np.where(raw_hm >= thresh)
-                    
-                    segmented_img_np = original_resized.copy()
-                    
-                    # 2. Koordinatları manuel olarak 400x400'e haritalayıp çiz
-                    draw_count = 0
-                    for i in range(len(y_indices)):
-                        ry, rx = y_indices[i], x_indices[i]
-                        
-                        # 400 piksel üzerine milimetrik hiza
-                        cx = int((rx + 0.5) * (400 / mw))
-                        cy = int((ry + 0.5) * (400 / mh))
-                        
-                        # Belirgin bir halka çiz
-                        cv2.circle(segmented_img_np, (cx, cy), 40, (0, 255, 0), 3)
-                        draw_count += 1
-                        if draw_count > 4: break # Çok kalabalık yapma
-                    
-                    print(f"[App] Laser-Fix: {draw_count} bölge çizildi. Peak: {max_v:.2f}")
-                        
-                except Exception as e:
-                    print(f"[App] Laser Precision Error: {e}")
-                    segmented_img_np = original_resized
-
-            segmentation_b64 = ndarray_to_b64(segmented_img_np)
-        except Exception as e:
-            print(f"[App] BI-V3 U-Net Hatasi: {e}")
-            segmentation_b64 = original_b64
-
-
-        # XAI yontemine gore overlay
-        xai_label   = "Grad-CAM"
-        overlay_b64 = ndarray_to_b64(gradcam_result["overlay"])
-
-        if xai_method == "lime":
-            try:
-                from src.xai.lime_explain import lime_explain
-                lime_res = lime_explain(model, pil_img, class_names=["Benign", "Malign"])
-                if "error" not in lime_res:
-                    overlay_b64 = ndarray_to_b64(lime_res["image_with_mask"])
-                    xai_label   = "LIME"
-                else:
-                    xai_label = f"Grad-CAM (LIME: {lime_res['error']})"
-            except Exception as e:
-                print(f"[App] LIME hatasi: {e}")
-                xai_label = "Grad-CAM (LIME basarisiz)"
-
-        elif xai_method == "shap":
-            try:
-                from src.xai.shap_explain import shap_explain
-                shap_res = shap_explain(model, pil_img)
-                if "error" not in shap_res:
-                    overlay_b64 = ndarray_to_b64(shap_res["overlay_image"])
-                    xai_label   = "SHAP"
-                else:
-                    xai_label = f"Grad-CAM (SHAP: {shap_res['error']})"
-            except Exception as e:
-                print(f"[App] SHAP hatasi: {e}")
-                xai_label = "Grad-CAM (SHAP basarisiz)"
-
-        explanation = (
-            gradcam_result["explanation"]
-            + f"\n\n📋 {modality_notes[modality]}"
-        )
-        
-        # Eğer counterfactual metni varsa sonuna ekle
-        if cf_text:
-            explanation += f"\n\n{cf_text}"
-
-        return jsonify({
-            "class_name"     : gradcam_result["class_name"],
-            "class_idx"      : gradcam_result["class_idx"],
-            "confidence"     : round(gradcam_result["confidence"] * 100, 2),
-            "probabilities"  : {
-                "benign": round(gradcam_result["probabilities"][0] * 100, 2),
-                "malign": round(gradcam_result["probabilities"][1] * 100, 2),
-            },
-            "lezyon_detected": lezyon_detected,
-            "explanation"    : explanation,
-            "original_b64"   : original_b64,
-            "segmentation_b64": segmentation_b64,
-            "overlay_b64"    : overlay_b64,
-            "heatmap_b64"    : heatmap_b64,
-            "processing_ms"  : int((time.time() - t0) * 1000),
-            "xai_method"     : xai_label,
-            "modality"       : modality,
-            "model_status"   : "checkpoint" if CHECKPOINT_PATH.exists() else "demo",
-        })
-
-    except Exception as e:
+        with service.lock:
+            result = analyze(pil_img, xai_method, model_type)
+    except Exception as e:   # beklenmeyen hata: ayrıntı sunucu kaydında
         import traceback
         traceback.print_exc()
-        return jsonify({"error": f"Analiz sirasinda hata: {str(e)}"}), 500
+        return bad_request(f"Analiz sırasında hata: {e}", 500)
+    result["processing_ms"] = int((time.time() - t0) * 1000)
+    return jsonify(result)
+
+
+def analyze(pil_img: Image.Image, xai_method: str, model_type: str) -> Dict:
+    from src.segmentation import draw_contours, segment
+    from src.xai.counterfactual import counterfactual_analysis, plot_counterfactual_curves
+    from src.xai.gradcam import GradCAM, analyze_image
+
+    model = service.classifier(model_type)
+    rgb = np.array(pil_img)
+    shown = display_resize(rgb)
+
+    # 1) Sınıflandırma + Grad-CAM
+    g = analyze_image(model, pil_img, class_names=CLASS_NAMES)
+    malign_prob = g["probabilities"][1]
+    explanation = [g["explanation"]]
+
+    # 2) Segmentasyon (U-Net) + N/C oranı + Grad-CAM'in çekirdek odağı
+    seg_b64, seg_info = None, None
+    unet = service.unet()
+    if unet is not None:
+        s = segment(unet, rgb, service.device)
+        seg_b64 = to_b64_png(display_resize(draw_contours(rgb, s, thickness=max(1, min(rgb.shape[:2]) // 60))))
+        hm = GradCAM.resize_heatmap(g["heatmap"], rgb.shape[:2])
+        top = hm >= np.quantile(hm, 0.8)
+        focus = float((top & s["nucleus"]).sum() / max(top.sum(), 1))
+        seg_info = {"nc_ratio": round(s["nc_ratio"], 3),
+                    "nucleus_fraction": round(float(s["nucleus"].mean()), 3),
+                    "gradcam_nucleus_focus": round(focus, 3)}
+        explanation.append(
+            f"🔬 U-Net: çekirdek/hücre alan oranı (N/C) ≈ {s['nc_ratio']:.2f}. "
+            f"Grad-CAM'in en yoğun %20'lik bölgesinin %{focus * 100:.0f}'i çekirdek üzerinde "
+            f"(çekirdek görüntünün %{s['nucleus'].mean() * 100:.0f}'ini kaplıyor).")
+    else:
+        explanation.append("🔬 Segmentasyon modeli (models/checkpoints/unet_best.pth) bulunamadı; "
+                           "hücre sınırı çizilmedi.")
+
+    # 3) Seçilen XAI yöntemi
+    xai_label = "Grad-CAM"
+    overlay = g["overlay"]
+    if xai_method == "lime":
+        from src.xai.lime_explain import lime_explain
+        r = lime_explain(model, pil_img, class_names=CLASS_NAMES, class_idx=g["class_idx"], num_samples=WEB_LIME_SAMPLES)
+        if "error" in r:
+            xai_label = f"Grad-CAM (LIME çalışmadı: {r['error']})"
+        else:
+            overlay, xai_label = r["image_with_mask"], "LIME"
+    elif xai_method == "shap":
+        from src.xai.shap_explain import shap_explain
+        r = shap_explain(model, pil_img, service.shap_background(model.meta.get("use_clahe", True)),
+                         class_idx=g["class_idx"], n_evals=WEB_SHAP_SAMPLES)
+        if "error" in r:
+            xai_label = f"Grad-CAM (SHAP çalışmadı: {r['error']})"
+        else:
+            overlay, xai_label = r["overlay_image"], "SHAP"
+
+    # 4) Karşı-olgusal analiz
+    cf = counterfactual_analysis(model, rgb, device=service.device)
+    explanation.append(cf["metin"])
+    cf_public = {k: v for k, v in cf.items() if k != "cf_image"}
+
+    meta = getattr(model, "meta", {}) or {}
+    return {
+        "class_name": g["class_name"],
+        "class_idx": g["class_idx"],
+        "confidence": round(g["confidence"] * 100, 2),
+        "probabilities": {"benign": round(g["probabilities"][0] * 100, 2),
+                          "malign": round(malign_prob * 100, 2)},
+        "threshold": g["threshold"],
+        "lezyon_detected": g["class_idx"] == 1,   # anormal (displazi/karsinom) hücre şüphesi
+        "explanation": "\n\n".join(explanation),
+        "original_b64": to_b64_png(shown),
+        "heatmap_b64": to_b64_png(colorize(g["heatmap"], shown.shape)),
+        "overlay_b64": to_b64_png(display_resize(overlay)),
+        "segmentation_b64": seg_b64,
+        "segmentation": seg_info,
+        "counterfactual": cf_public,
+        "counterfactual_plot_b64": base64.b64encode(plot_counterfactual_curves(cf)).decode("ascii"),
+        "counterfactual_image_b64": to_b64_png(display_resize(cf["cf_image"])) if cf["cf_image"] is not None else None,
+        "xai_method": xai_label,
+        "model_type": model_type,
+        "model_status": "demo" if getattr(model, "is_demo", False) else "checkpoint",
+        "model_test_metrics": meta.get("test_metrics"),
+    }
 
 
 @app.route("/generate_pdf", methods=["POST"])
 def generate_pdf():
-    """
-    Klinik analiz sonucunu PDF formatinda dondurur.
-    Beklenen (JSON):
-    - original_b64, heatmap_b64, overlay_b64
-    - class_name, confidence, malign_prob, lezyon_detected
-    - explanation, xai_method, modality
-    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "class_name" not in data:
+        return bad_request("PDF için /predict yanıtı (JSON) gönderilmeli.")
     try:
-        data = request.json
         from web.pdf_generator import generate_clinical_report
         pdf_bytes = generate_clinical_report(data)
-        
-        return jsonify({
-            "pdf_b64": base64.b64encode(pdf_bytes).decode("utf-8")
-        })
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return jsonify({"error": f"PDF olusturma hatasi: {str(e)}"}), 500
+        return bad_request(f"PDF oluşturma hatası: {e}", 500)
+    return jsonify({"pdf_b64": base64.b64encode(pdf_bytes).decode("ascii")})
 
 
-# ─────────────────────────────────────
-# Main
-# ─────────────────────────────────────
+@app.errorhandler(413)
+def too_large(_):
+    return bad_request("Dosya 32 MB sınırını aşıyor.", 413)
+
+
 if __name__ == "__main__":
-    print("\n" + "="*60)
-    print("  XAI-GYN Web Arayuzu Baslatiliyor")
-    print("  URL: http://localhost:5050")
-    print("="*60 + "\n")
-    app.run(
-        host="0.0.0.0",
-        port=int(os.environ.get('PORT', 5050)),
-        debug=False,
-        threaded=True,
-    )
+    port = int(os.environ.get("PORT", 5050))
+    print("\n" + "=" * 60 + f"\n  XAI-GYN Web Arayüzü  →  http://localhost:{port}\n" + "=" * 60 + "\n")
+    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)

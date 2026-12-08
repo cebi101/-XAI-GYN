@@ -1,134 +1,175 @@
-import io
+"""
+XAI-GYN | web/pdf_generator.py
+/predict yanıtından A4 PDF analiz raporu üretir (ReportLab).
+
+Türkçe karakterler için matplotlib ile gelen DejaVuSans yazı tipi kullanılır
+(ReportLab'ın varsayılan Helvetica'sı ğ, ş, ı gibi harfleri basamaz).
+"""
+
+from __future__ import annotations
+
 import base64
-from PIL import Image
-from reportlab.pdfgen import canvas
+import datetime
+import io
+from pathlib import Path
+from typing import Dict, Optional
+
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import cm
-from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
-import datetime
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
 
-def generate_clinical_report(report_data: dict) -> bytes:
-    """
-    Rapor verisinden PDF dökümanı üretir (byte olarak).
-    """
-    buffer = io.BytesIO()
-    # A4 boyutu: 210 x 297 mm -> 595.27 x 841.89 points
-    c = canvas.Canvas(buffer, pagesize=A4)
-    width, height = A4
+FONT, FONT_BOLD = "Helvetica", "Helvetica-Bold"
 
-    # 1. Başlık ve Üst Bilgi Başlangıcı
-    c.setFillColorRGB(0.1, 0.2, 0.3)
-    c.setFont("Helvetica-Bold", 24)
-    c.drawString(2 * cm, height - 2.5 * cm, "XAI-GYN Klinik Analiz Raporu")
-    
-    # Alt çizgi
+
+def _register_fonts() -> None:
+    """DejaVuSans'ı bulup kaydeder; bulunamazsa Helvetica'ya düşer."""
+    global FONT, FONT_BOLD
+    if FONT == "DejaVu":
+        return
+    try:
+        import matplotlib
+        ttf = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
+        pdfmetrics.registerFont(TTFont("DejaVu", str(ttf / "DejaVuSans.ttf")))
+        pdfmetrics.registerFont(TTFont("DejaVu-Bold", str(ttf / "DejaVuSans-Bold.ttf")))
+        FONT, FONT_BOLD = "DejaVu", "DejaVu-Bold"
+    except Exception as e:
+        print(f"[PDF] DejaVu yazı tipi bulunamadı, Helvetica kullanılacak: {e}")
+
+
+def _image(b64: Optional[str]) -> Optional[ImageReader]:
+    if not b64:
+        return None
+    try:
+        return ImageReader(io.BytesIO(base64.b64decode(b64)))
+    except Exception:
+        return None
+
+
+def _safe(text: str) -> str:
+    """Yazı tipi Helvetica'ya düştüyse emoji/Türkçe harfleri sadeleştir."""
+    if FONT != "Helvetica":
+        return "".join(ch for ch in text if ord(ch) < 0x2600 or ch in "•→≈")
+    tr = str.maketrans("ğüşöçıİĞÜŞÖÇ", "gusociIGUSOC")
+    return "".join(ch for ch in text.translate(tr) if ord(ch) < 128)
+
+
+class _Writer:
+    """Sayfa sonuna gelince yeni sayfa açan basit satır yazıcı."""
+
+    def __init__(self, c: canvas.Canvas):
+        self.c = c
+        self.w, self.h = A4
+        self.y = self.h - 2 * cm
+
+    def need(self, height: float):
+        if self.y - height < 2 * cm:
+            self._footer()
+            self.c.showPage()
+            self.y = self.h - 2 * cm
+
+    def _footer(self):
+        self.c.setFont(FONT, 8)
+        self.c.setFillColorRGB(0.45, 0.45, 0.45)
+        self.c.drawString(2 * cm, 1.2 * cm, _safe(
+            "UYARI: Araştırma/eğitim amaçlı prototiptir; klinik tanı aracı değildir. Uzman görüşü alınmalıdır."))
+
+    def text(self, s: str, size: int = 10, bold: bool = False, color=(0.15, 0.15, 0.15), gap: float = 0.15):
+        font = FONT_BOLD if bold else FONT
+        maxw = self.w - 4 * cm
+        for para in _safe(s).split("\n"):
+            words, line = para.split(" "), ""
+            lines = []
+            for wd in words:
+                trial = (line + " " + wd).strip()
+                if self.c.stringWidth(trial, font, size) <= maxw:
+                    line = trial
+                else:
+                    lines.append(line)
+                    line = wd
+            lines.append(line)
+            for ln in lines:
+                self.need(size * 0.045 * cm + 0.2 * cm)
+                self.c.setFont(font, size)
+                self.c.setFillColorRGB(*color)
+                self.c.drawString(2 * cm, self.y, ln)
+                self.y -= size * 0.05 * cm
+        self.y -= gap * cm
+
+    def images(self, items, size: float = 5.2 * cm):
+        items = [(img, lbl) for img, lbl in items if img is not None]
+        if not items:
+            return
+        dims = []
+        for img, _ in items:
+            iw, ih = img.getSize()
+            s = min(size / iw, size / ih)
+            dims.append((iw * s, ih * s))
+        row_h = max(h for _, h in dims)
+        self.need(row_h + 1.0 * cm)
+        x = 2 * cm
+        for (img, label), (dw, dh) in zip(items, dims):
+            self.c.drawImage(img, x, self.y - dh, width=dw, height=dh)
+            self.c.setFont(FONT, 8)
+            self.c.setFillColorRGB(0.3, 0.3, 0.3)
+            self.c.drawString(x, self.y - row_h - 0.4 * cm, _safe(label))
+            x += size + 0.4 * cm
+        self.y -= row_h + 0.9 * cm
+
+    def finish(self):
+        self._footer()
+        self.c.save()
+
+
+def generate_clinical_report(d: Dict) -> bytes:
+    _register_fonts()
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    c.setTitle("XAI-GYN Analiz Raporu")
+    w = _Writer(c)
+
+    w.text("XAI-GYN — Pap Smear Hücre Analiz Raporu", 18, bold=True, color=(0.1, 0.2, 0.35), gap=0.1)
     c.setStrokeColorRGB(0.3, 0.6, 0.9)
-    c.setLineWidth(2)
-    c.line(2 * cm, height - 2.8 * cm, width - 2 * cm, height - 2.8 * cm)
+    c.setLineWidth(1.5)
+    c.line(2 * cm, w.y, w.w - 2 * cm, w.y)
+    w.y -= 0.5 * cm
 
-    # 2. Rapor Meta Verileri
-    c.setFillColorRGB(0.2, 0.2, 0.2)
-    c.setFont("Helvetica", 11)
-    
-    now_str = datetime.datetime.now().strftime("%d.%m.%Y %H:%M:%S")
-    c.drawString(2 * cm, height - 3.5 * cm, f"Tarih/Saat: {now_str}")
-    c.drawString(2 * cm, height - 4.2 * cm, f"Risk Skoru (Malignite): %{report_data.get('malign_prob', '?')}")
-    c.drawString(2 * cm, height - 4.9 * cm, f"Sınıf: {report_data.get('class_name', '?')} (Güven: %{report_data.get('confidence', '?')})")
-    
-    modality = report_data.get("modality", "Bilinmiyor").capitalize()
-    xai_method = report_data.get("xai_method", "Bilinmiyor")
-    c.drawString(2 * cm, height - 5.6 * cm, f"Modalite: {modality} | XAI Metodu: {xai_method}")
+    probs = d.get("probabilities", {})
+    model_name = {"efficientnet": "EfficientNet-B0", "resnet50": "ResNet50"}.get(d.get("model_type"), "?")
+    w.text(f"Tarih/Saat: {datetime.datetime.now():%d.%m.%Y %H:%M}")
+    w.text(f"Model: {model_name} ({'eğitilmiş' if d.get('model_status') == 'checkpoint' else 'DEMO — sonuçlar anlamsız'})"
+           f"   |   XAI yöntemi: {d.get('xai_method', '?')}")
+    is_m = d.get("class_idx") == 1
+    w.text(f"Sonuç: {d.get('class_name', '?')}  —  malign olasılığı %{probs.get('malign', '?')}, "
+           f"benign olasılığı %{probs.get('benign', '?')} (karar eşiği %{float(d.get('threshold', 0.5)) * 100:.0f})",
+           12, bold=True, color=(0.75, 0.1, 0.1) if is_m else (0.1, 0.5, 0.2))
+    seg = d.get("segmentation")
+    if seg:
+        w.text(f"N/C (çekirdek/hücre) alan oranı: {seg.get('nc_ratio')}   |   Grad-CAM dikkatinin çekirdekte olan payı: "
+               f"%{float(seg.get('gradcam_nucleus_focus', 0)) * 100:.0f}")
+    tm = d.get("model_test_metrics")
+    if tm:
+        w.text(f"Modelin ayrı test setindeki başarımı: doğruluk %{tm['accuracy'] * 100:.1f}, AUC {tm['auc_roc']:.3f}, "
+               f"duyarlılık %{tm['sensitivity'] * 100:.1f}, özgüllük %{tm['specificity'] * 100:.1f}", 9,
+               color=(0.35, 0.35, 0.35))
+    w.y -= 0.2 * cm
 
-    # Lezyon Tespiti
-    if report_data.get("lezyon_detected", False):
-        c.setFillColorRGB(0.8, 0.1, 0.1)
-        c.setFont("Helvetica-Bold", 12)
-        c.drawString(2 * cm, height - 6.5 * cm, "DIKKAT: Lezyon Tespit Edildi (> %30 Malign Riski)")
-    else:
-        c.setFillColorRGB(0.1, 0.6, 0.2)
-        c.setFont("Helvetica-Bold", 12)
-        c.drawString(2 * cm, height - 6.5 * cm, "Düşük Risk: Belirgin Lezyon Bulgusu Yok")
+    w.text("Görüntüler", 13, bold=True, color=(0.1, 0.2, 0.35))
+    w.images([(_image(d.get("original_b64")), "Orijinal"),
+              (_image(d.get("heatmap_b64")), "Grad-CAM ısı haritası"),
+              (_image(d.get("overlay_b64")), f"Bindirme ({d.get('xai_method', 'XAI')})")])
+    w.images([(_image(d.get("segmentation_b64")), "U-Net: hücre (yeşil) / çekirdek (kırmızı)"),
+              (_image(d.get("counterfactual_image_b64")), "Kararı değiştiren en küçük değişiklik")])
 
-    # 3. Görüntüleri Ekle
-    c.setFillColorRGB(0.1, 0.2, 0.3)
-    c.setFont("Helvetica-Bold", 14)
-    c.drawString(2 * cm, height - 8 * cm, "Görüntü Analizi")
+    w.text("Açıklama", 13, bold=True, color=(0.1, 0.2, 0.35))
+    w.text(d.get("explanation", ""), 9)
 
-    # Görüntü boyutları (genişlik ~5cm, yükseklik orantılı)
-    img_width = 5 * cm
-    img_height = 5 * cm
-    start_y = height - 13.5 * cm
+    cf_plot = _image(d.get("counterfactual_plot_b64"))
+    if cf_plot is not None:
+        w.text("Karşı-olgusal analiz eğrileri", 13, bold=True, color=(0.1, 0.2, 0.35))
+        w.images([(cf_plot, "Değişiklik şiddetine göre malign olasılığı")], size=11 * cm)
 
-    def draw_b64_img(b64_str, x_pos, label):
-        try:
-            img_data = base64.b64decode(b64_str)
-            img_io = io.BytesIO(img_data)
-            img = Image.open(img_io)
-            # Raporlab için ImageReader kullanılır, ancak geçici dosyaya yazma yerine
-            # PIL Image objesini destekleyip desteklemediğine bakılır. PIL destekleniyor.
-            c.drawImage(io.BytesIO(img_data), x_pos, start_y, width=img_width, height=img_height)
-            
-            c.setFillColorRGB(0.3, 0.3, 0.3)
-            c.setFont("Helvetica", 10)
-            # Ortalama için
-            c.drawString(x_pos, start_y - 0.5 * cm, label)
-        except Exception as e:
-            print(f"Resim cizim hatasi: {e}")
-
-    orig_b64 = report_data.get("original_b64")
-    heatmap_b64 = report_data.get("heatmap_b64")
-    overlay_b64 = report_data.get("overlay_b64")
-
-    if orig_b64:
-        draw_b64_img(orig_b64, 2 * cm, "Orijinal Goruntu")
-    if heatmap_b64:
-        draw_b64_img(heatmap_b64, 8 * cm, "Isi Haritasi")
-    if overlay_b64:
-        draw_b64_img(overlay_b64, 14 * cm, "Süperpozisyon (XAI)")
-
-    # 4. Açıklama Metni (Counterfactual + XAI notları)
-    c.setFillColorRGB(0.1, 0.2, 0.3)
-    c.setFont("Helvetica-Bold", 14)
-    c.drawString(2 * cm, start_y - 2 * cm, "Klinik Açıklama ve XAI Yorumu")
-
-    c.setFillColorRGB(0.2, 0.2, 0.2)
-    c.setFont("Helvetica", 10)
-    
-    explanation_text = report_data.get("explanation", "")
-    # Çok satırlı metni PDF'e yazmak için satırlara bölelim
-    text_y = start_y - 2.8 * cm
-    
-    # Türkçe karakter hatalarını basitçe aşmak için standart encoding kullanabiliriz 
-    # veya sadece ingilizce çevirisi yapabiliriz fakat Helvetica basit TR uyar.
-    # Replace non-ascii to avoid font issues with reportlab default fonts if needed:
-    tr_map = str.maketrans("ğüşöçiĞÜŞÖÇİ", "gusociGUSOCI")
-    
-    for line in explanation_text.split('\n'):
-        if not line.strip():
-            text_y -= 0.3 * cm
-            continue
-        # Çok uzun satırları kes
-        words = line.split()
-        current_line = ""
-        for word in words:
-            if c.stringWidth(current_line + " " + word, "Helvetica", 10) < (width - 4 * cm):
-                current_line += " " + word
-            else:
-                c.drawString(2 * cm, text_y, current_line.strip().translate(tr_map))
-                text_y -= 0.5 * cm
-                current_line = word
-        if current_line:
-            c.drawString(2 * cm, text_y, current_line.strip().translate(tr_map))
-            text_y -= 0.5 * cm
-
-    # Footer
-    c.setFont("Helvetica-Oblique", 9)
-    c.setFillColorRGB(0.5, 0.5, 0.5)
-    footer_text = "UYARI: Bu sistem klinik tanı amacli degildir, arastirma icindir. Uzman doktor gorusune basvurunuz."
-    c.drawString(2 * cm, 1 * cm, footer_text)
-
-    # Kaydet
-    c.save()
-    buffer.seek(0)
-    return buffer.read()
+    w.finish()
+    return buf.getvalue()

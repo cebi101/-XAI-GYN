@@ -56,11 +56,10 @@ const overlayImg = document.getElementById('overlayImg');
 // State
 let selectedFile = null;
 let lastResult = null;
-let selectedModality = 'kolposkopi';  // varsayilan
 let selectedXai = 'gradcam';     // varsayilan
 let selectedModel = 'efficientnet'; // varsayilan
 
-// ─── Opt-Button Gruplari (Modalite + XAI + Model) ──────
+// ─── Seçenek grupları (XAI + Model) ──────
 function bindOptionGroup(groupId, onChange) {
   const group = document.getElementById(groupId);
   if (!group) return;
@@ -74,7 +73,6 @@ function bindOptionGroup(groupId, onChange) {
   });
 }
 
-bindOptionGroup('modalityGroup', (val) => { selectedModality = val; });
 bindOptionGroup('xaiGroup', (val) => { selectedXai = val; });
 bindOptionGroup('modelTypeGroup', (val) => { selectedModel = val; });
 
@@ -140,12 +138,12 @@ function handleFile(file) {
   const MAX_SIZE = 32 * 1024 * 1024;
 
   if (!ALLOWED_TYPES.includes(file.type) && !file.name.match(/\.(tiff|tif)$/i)) {
-    showError('Klinik Uyarı: Desteklenmeyen görüntü formatı tespit edildi. Analiz doğruluğu için lütfen standart kolposkopi formatlarını (JPG, PNG, BMP, TIFF) kullanınız.');
+    showError('Desteklenmeyen görüntü formatı. Lütfen JPG, PNG, BMP veya TIFF kullanın.');
     return;
   }
 
   if (file.size > MAX_SIZE) {
-    showError('Sistem Uyarısı: Görüntü dosyası maksimum işleme sınırını (32 MB) aşmaktadır. Lütfen görüntüyü optimize ederek tekrar deneyiniz.');
+    showError('Görüntü dosyası 32 MB sınırını aşıyor.');
     return;
   }
 
@@ -208,8 +206,8 @@ async function runAnalysis() {
   const stepMessages = [
     'Görüntü ön işleme yapılıyor...',
     'Model çıkarımı çalışıyor...',
-    'Grad-CAM ısı haritası üretiliyor...',
-    'Açıklama metni oluşturuluyor...',
+    'XAI haritası ve U-Net segmentasyonu üretiliyor...',
+    'Karşı-olgusal analiz yapılıyor...',
   ];
   let stepDelay = 0;
   steps.forEach((sid, idx) => {
@@ -237,7 +235,6 @@ async function runAnalysis() {
   const formData = new FormData();
   formData.append('image', selectedFile);
   formData.append('xai_method', selectedXai);
-  formData.append('modality', selectedModality);
   formData.append('model_type', selectedModel);
 
 
@@ -278,22 +275,22 @@ async function runAnalysis() {
   } catch (err) {
     console.error('Analysis error:', err);
     hideLoading();
-    showError(err.message || 'Sistem Uyarısı: Analiz sunucusuna bağlantı kurulamadı. Lütfen ağ bağlantınızı ve teşhis sunucusunun (Flask) durumunu kontrol ediniz.');
+    showError(err.message || 'Analiz sunucusuna bağlanılamadı. Flask sunucusunun çalıştığını kontrol edin.');
   }
 }
 
 // ─── Display Results ──────────────────────────
 function displayResults(data) {
-  // Model badge
-  if (data.model_status === 'checkpoint') {
-    modelBadge.textContent = '🔬 Egitilmis Model';
-    modelBadge.classList.add('live');
-  } else {
-    modelBadge.textContent = '⚗️ Demo Modu';
-  }
+  // Model rozeti
+  const modelNames = { efficientnet: 'EfficientNet-B0', resnet50: 'ResNet50' };
+  const isDemo = data.model_status !== 'checkpoint';
+  modelBadge.textContent = isDemo ? '⚗️ Demo Modu' : `🔬 ${modelNames[data.model_type] || 'Eğitilmiş model'}`;
+  modelBadge.classList.toggle('live', !isDemo);
+  const demoWarning = document.getElementById('demoWarning');
+  if (demoWarning) demoWarning.style.display = isDemo ? 'block' : 'none';
 
-  // Processing time
-  processingTime.textContent = `Islem suresi: ${data.processing_ms} ms`;
+  // İşlem süresi
+  processingTime.textContent = `İşlem süresi: ${(data.processing_ms / 1000).toFixed(1)} s`;
 
   // Lezyon Tespiti Banner
   const lezyonBanner = document.getElementById('lezyonBanner');
@@ -303,30 +300,34 @@ function displayResults(data) {
     lezyonBanner.style.display = 'flex';
     if (data.lezyon_detected) {
       lezyonIcon.textContent = '⚠️';
-      lezyonText.textContent = 'Lezyon Tespit Edildi — Detayli analiz yapiliyor';
+      lezyonText.textContent = 'Anormal hücre şüphesi (displazi / karsinom) — uzman incelemesi önerilir';
       lezyonBanner.className = 'lezyon-banner lezyon-detected';
     } else {
       lezyonIcon.textContent = '✅';
-      lezyonText.textContent = 'Belirgin Lezyon Bulgusuna Rastlanmadi';
+      lezyonText.textContent = 'Model bu hücreyi normal (benign) olarak sınıflandırdı';
       lezyonBanner.className = 'lezyon-banner lezyon-clear';
     }
   }
 
   // XAI Yontem Etiketi
   const xaiMethodLabel = document.getElementById('xaiMethodLabel');
-  if (xaiMethodLabel) xaiMethodLabel.textContent = `${data.xai_method} · Karsi-Olgusal Analiz`;
+  if (xaiMethodLabel) xaiMethodLabel.textContent = `${data.xai_method} · U-Net · Karşı-olgusal analiz`;
 
   // Overlay label
   const overlayLabel = document.getElementById('overlayLabel');
   if (overlayLabel) overlayLabel.textContent = `🎯 ${data.xai_method} Overlay`;
 
-  // Analysis meta (XAI + Modalite)
+  // Etiketler (XAI yöntemi, model, eşik)
   const analysisMeta = document.getElementById('analysisMeta');
   if (analysisMeta) {
-    const modalityLabels = { kolposkopi: '🔍 Kolposkopi', ultrason: '🟦 Ultrason', laparoskopi: '🔬 Laparoskopi' };
-    analysisMeta.innerHTML =
-      `<span class="meta-tag">${data.xai_method}</span>` +
-      `<span class="meta-tag">${modalityLabels[data.modality] || data.modality}</span>`;
+    analysisMeta.innerHTML = '';
+    [data.xai_method, modelNames[data.model_type] || data.model_type,
+     `eşik %${Math.round((data.threshold ?? 0.5) * 100)}`].forEach(t => {
+      const span = document.createElement('span');
+      span.className = 'meta-tag';
+      span.textContent = t;
+      analysisMeta.appendChild(span);
+    });
   }
 
   // Animasyonlu gauge (malign skoru)
@@ -335,7 +336,7 @@ function displayResults(data) {
 
   // Sinif badge
   const ismalign = data.class_idx === 1;
-  gaugeClass.textContent = ismalign ? '🔴 MALiGN' : '🟢 BENiGN';
+  gaugeClass.textContent = ismalign ? '🔴 MALİGN' : '🟢 BENİGN';
   gaugeClass.classList.toggle('malign-class', ismalign);
   gaugeClass.classList.toggle('benign-class', !ismalign);
 
@@ -353,10 +354,39 @@ function displayResults(data) {
   // Gorseller
   originalImg.src = `data:image/png;base64,${data.original_b64}`;
   heatmapImg.src = `data:image/png;base64,${data.heatmap_b64}`;
-  if (segmentationImg && data.segmentation_b64) {
+  const segStats = document.getElementById('segStats');
+  if (data.segmentation_b64) {
     segmentationImg.src = `data:image/png;base64,${data.segmentation_b64}`;
+    const sg = data.segmentation || {};
+    segStats.innerHTML = `N/C oranı: <b>${sg.nc_ratio}</b> · Grad-CAM dikkatinin çekirdekteki payı: ` +
+      `<b>%${Math.round((sg.gradcam_nucleus_focus || 0) * 100)}</b>`;
+  } else {
+    segmentationImg.removeAttribute('src');
+    segStats.textContent = 'Segmentasyon modeli bulunamadı; sınır çizilmedi.';
   }
   overlayImg.src = `data:image/png;base64,${data.overlay_b64}`;
+
+  // Karşı-olgusal analiz
+  const cf = data.counterfactual || {};
+  const cfPlotImg = document.getElementById('cfPlotImg');
+  const cfImg = document.getElementById('cfImg');
+  const cfStats = document.getElementById('cfStats');
+  const cfImgLabel = document.getElementById('cfImgLabel');
+  if (data.counterfactual_plot_b64) cfPlotImg.src = `data:image/png;base64,${data.counterfactual_plot_b64}`;
+  const enk = cf.en_kucuk_degisim;
+  if (data.counterfactual_image_b64 && enk) {
+    cfImg.src = `data:image/png;base64,${data.counterfactual_image_b64}`;
+    cfImgLabel.textContent = `Kararı değiştiren en küçük değişiklik: ${enk.ad} %${Math.round(enk.seviye * 100)}`;
+    cfStats.innerHTML = `Yeni malign olasılığı: <b>%${Math.round(enk.yeni_olasilik * 100)}</b>`;
+  } else {
+    cfImg.src = `data:image/png;base64,${data.original_b64}`;
+    cfImgLabel.textContent = 'Hiçbir değişiklik kararı çevirmedi';
+    cfStats.innerHTML = '';
+  }
+  if (cf.dayaniklilik !== undefined) {
+    cfStats.innerHTML += (cfStats.innerHTML ? ' · ' : '') +
+      `Dayanıklılık: <b>%${Math.round(cf.dayaniklilik * 100)}</b> (5 değişiklik türünün kararı değiştirmeyenleri)`;
+  }
 
   // Sonuclari goster
   showResults();
@@ -403,7 +433,7 @@ async function downloadResults() {
 
   } catch (err) {
     console.error('PDF indirme hatasi:', err);
-    showError('Sistem Uyarısı: Klinik PDF raporu oluşturulamadı. Lütfen tekrar deneyiniz.');
+    showError('PDF raporu oluşturulamadı: ' + (err.message || 'bilinmeyen hata'));
   } finally {
     downloadBtn.innerHTML = originalText;
     downloadBtn.disabled = false;
@@ -467,10 +497,11 @@ window.addEventListener('load', async () => {
       const statusEl = document.querySelector('.nav-status span');
       if (statusEl) {
         statusEl.textContent = data.model_status === 'checkpoint'
-          ? 'Model Yüklendi ✓'
-          : 'Demo Modu Aktif';
+          ? 'Model hazır ✓'
+          : 'Demo modu (eğitilmiş model yok)';
       }
     }
+    loadModelInfo();
   } catch {
     const statusEl = document.querySelector('.nav-status span');
     if (statusEl) statusEl.textContent = 'Sunucu Bekleniyor...';
@@ -478,3 +509,45 @@ window.addEventListener('load', async () => {
     if (dot) dot.style.background = '#ff4d6d';
   }
 });
+
+// ─── Model başarımı tablosu (/model_info) ─────────
+async function loadModelInfo() {
+  try {
+    const res = await fetch('/model_info');
+    if (!res.ok) return;
+    const info = await res.json();
+    const pct = v => (v === null || v === undefined) ? '–' : `%${(v * 100).toFixed(1)}`;
+    const num = v => (v === null || v === undefined) ? '–' : v.toFixed(3);
+    const rows = [];
+    const names = { efficientnet: 'EfficientNet-B0', resnet50: 'ResNet50' };
+    for (const key of ['efficientnet', 'resnet50']) {
+      const m = info[key];
+      if (!m || (!m.cv_mean && !m.test)) continue;
+      if (m.cv_mean) {
+        rows.push(`<tr><td>${names[key]} — çapraz doğrulama</td>` +
+          `<td><b>${pct(m.cv_mean.accuracy)}</b> ± ${(m.cv_std.accuracy * 100).toFixed(1)}</td>` +
+          `<td><b>${num(m.cv_mean.auc_roc)}</b> ± ${m.cv_std.auc_roc.toFixed(3)}</td>` +
+          `<td><b>${num(m.cv_mean.f1_malign)}</b></td>` +
+          `<td><b>${pct(m.cv_mean.sensitivity)}</b></td><td><b>${pct(m.cv_mean.specificity)}</b></td></tr>`);
+      }
+      if (m.test) {
+        rows.push(`<tr><td>${names[key]} — test (n=${m.n_test})</td>` +
+          `<td><b>${pct(m.test.accuracy)}</b></td><td><b>${num(m.test.auc_roc)}</b></td>` +
+          `<td><b>${num(m.test.f1_malign)}</b></td><td><b>${pct(m.test.sensitivity)}</b></td>` +
+          `<td><b>${pct(m.test.specificity)}</b></td></tr>`);
+      }
+    }
+    if (!rows.length) return;
+    let html = '<table class="perf-table"><thead><tr><th>Model</th><th>Doğruluk</th><th>AUC-ROC</th>' +
+      '<th>F1 (malign)</th><th>Duyarlılık</th><th>Özgüllük</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+    if (info.unet && info.unet.test_dice) {
+      html += `<p class="perf-note">U-Net (otomatik maskelere göre) test Dice — çekirdek: ` +
+        `${info.unet.test_dice.cekirdek.toFixed(3)}, hücre: ${info.unet.test_dice.hucre.toFixed(3)}.</p>`;
+    }
+    html += '<p class="perf-note">Duyarlılık: malign hücrelerin yakalanma oranı · Özgüllük: benign hücrelerin doğru tanınma oranı.</p>';
+    document.getElementById('perfTable').innerHTML = html;
+    document.getElementById('perfCard').style.display = 'block';
+  } catch (e) {
+    console.warn('model_info alınamadı', e);
+  }
+}

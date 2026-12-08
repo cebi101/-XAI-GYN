@@ -1027,3 +1027,52 @@ body::after {
   font-family: var(--font-mono);
 }
 
+
+/* ─── v2.0: Segmentasyon, karşı-olgusal analiz ve model başarımı ─── */
+.seg-stats {
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  color: var(--text-2);
+  border-top: 1px solid var(--border);
+  background: rgba(15, 25, 41, 0.6);
+  line-height: 1.5;
+}
+.seg-stats:empty { display: none; }
+.seg-stats b { color: var(--text-1); font-family: var(--font-mono); }
+
+.demo-warning {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 214, 10, 0.08);
+  border: 1px solid rgba(255, 214, 10, 0.35);
+  color: var(--accent-warn);
+  font-size: 0.82rem;
+}
+
+.cf-card, .perf-card { margin-bottom: 24px; }
+.cf-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+}
+@media (max-width: 768px) { .cf-grid { grid-template-columns: 1fr; } }
+.cf-plot { height: 300px; background: #ffffff; }
+
+.perf-table-wrap { overflow-x: auto; }
+.perf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.perf-table th, .perf-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  white-space: nowrap;
+}
+.perf-table th { color: var(--text-1); font-weight: 600; }
+.perf-table td:first-child, .perf-table th:first-child { text-align: left; }
+.perf-table td b { color: var(--text-1); font-family: var(--font-mono); }
+.perf-note { margin-top: 10px; font-size: 0.75rem; color: var(--text-3); }
