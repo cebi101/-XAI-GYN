@@ -63,11 +63,13 @@ class TestManifest:
         assert set(df[df.cell_class == "CYL"].label) == {"benign"}
 
 
+@pytest.fixture(scope="module")
+def splits():
+    return make_splits(build_manifest(), n_folds=5, seed=42)
+
+
 @needs_data
 class TestSplits:
-    @pytest.fixture(scope="class")
-    def splits(self):
-        return make_splits(build_manifest(), n_folds=5, seed=42)
 
     def test_test_fraction(self, splits):
         frac = (splits.split == "test").mean()
