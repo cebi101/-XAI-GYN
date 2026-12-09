@@ -4,374 +4,240 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XAI-GYN | Pap Smear Hücre Analizi</title>
-  <meta name="description" content="Açıklanabilir Yapay Zekâ ile servikal (Pap smear) hücre görüntülerinde benign/malign sınıflandırma" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <meta name="description" content="Tek hücre Pap smear görüntüsünü benign/malign sınıflandıran ve kararı açıklayan araştırma prototipi" />
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
 
-<!-- ══════════════════ NAVBAR ══════════════════ -->
-<nav class="navbar" id="navbar">
-  <div class="nav-inner">
-    <div class="nav-brand">
-      <div class="logo-icon">
-        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="20" cy="20" r="19" stroke="url(#grad1)" stroke-width="2"/>
-          <path d="M12 20 C12 14 16 10 20 10 C24 10 28 14 28 20 C28 26 24 30 20 30" stroke="#00d4aa" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="20" cy="20" r="4" fill="url(#grad2)"/>
-          <path d="M20 6 L20 10 M20 30 L20 34 M6 20 L10 20 M30 20 L34 20" stroke="#4facfe" stroke-width="1.5" stroke-linecap="round"/>
-          <defs>
-            <linearGradient id="grad1" x1="0" y1="0" x2="40" y2="40">
-              <stop offset="0%" stop-color="#4facfe"/>
-              <stop offset="100%" stop-color="#00d4aa"/>
-            </linearGradient>
-            <linearGradient id="grad2" x1="0" y1="0" x2="10" y2="10">
-              <stop offset="0%" stop-color="#4facfe"/>
-              <stop offset="100%" stop-color="#00d4aa"/>
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-      <div>
-        <span class="brand-name">XAI-GYN</span>
-        <span class="brand-sub">Clinical AI</span>
-      </div>
-    </div>
-    <div class="nav-status" id="navStatus">
-      <div class="status-dot"></div>
-      <span>Sistem Hazır</span>
-    </div>
-  </div>
-</nav>
-
-<!-- ══════════════════ HERO ══════════════════ -->
-<header class="hero">
-  <div class="hero-bg">
-    <div class="hero-orb hero-orb-1"></div>
-    <div class="hero-orb hero-orb-2"></div>
-    <div class="hero-grid"></div>
-  </div>
-  <div class="hero-content">
-    <div class="hero-badge">
-      <span class="badge-dot"></span>
-      Açıklanabilir Yapay Zekâ · Sürüm 2.0
-    </div>
-    <h1 class="hero-title">
-      Pap Smear Hücre<br/>
-      <span class="gradient-text">Açıklanabilir AI Analizi</span>
-    </h1>
-    <p class="hero-desc">
-      Servikal hücre görüntülerinde benign / malign sınıflandırma
-      · Grad-CAM / LIME / SHAP · Karşı-olgusal analiz · U-Net hücre segmentasyonu
+<header class="appbar">
+  <div class="appbar-inner">
+    <h1 class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="11" fill="#F9A8D4"/><circle cx="18.5" cy="15" r="5.5" fill="#7C3AED"/></svg>XAI-GYN <span class="brand-sub">Pap Smear hücre analizi</span></h1>
+    <p class="nav-status" id="navStatus">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="navStatusText">Sunucu kontrol ediliyor…</span>
     </p>
-    <div class="hero-stats">
-      <div class="stat-item">
-        <span class="stat-val">EfficientNet-B0 · ResNet50</span>
-        <span class="stat-lbl">Transfer öğrenme</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-val">Grad-CAM · LIME · SHAP</span>
-        <span class="stat-lbl">XAI Yöntemleri</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-val">1.061 hücre · 13 sınıf</span>
-        <span class="stat-lbl">Normal · Displazi · Karsinom</span>
-      </div>
-    </div>
   </div>
 </header>
 
-<!-- ══════════════════ MAIN CONTENT ══════════════════ -->
-<main class="main-container">
+<div class="app">
 
-  <!-- ─── UPLOAD PANEL ─── -->
-  <section class="upload-section card" id="uploadSection">
-    <div class="card-header">
-      <div class="card-icon upload-icon">📤</div>
-      <div>
-        <h2 class="card-title">Görüntü Yükle</h2>
-        <p class="card-subtitle">Tek hücre Pap smear görüntüsü seçin veya sürükleyin</p>
-      </div>
-    </div>
+  <!-- ─── Sol: görüntü, örnekler, ayarlar, geçmiş ─── -->
+  <aside class="sidebar">
+    <section class="panel" id="uploadSection" aria-labelledby="inputTitle">
+      <h2 class="panel-title" id="inputTitle"><span class="chip chip-blue" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>Görüntü</h2>
 
-    <!-- XAI Yöntemi Seçimi -->
-    <div class="option-group" id="xaiGroup">
-      <label class="option-label">🧠 XAI Yöntemi</label>
-      <div class="option-buttons" role="group" aria-label="XAI Yöntemi">
-        <button class="opt-btn active" id="xai-gradcam" data-value="gradcam" type="button">🔥 Grad-CAM</button>
-        <button class="opt-btn" id="xai-lime" data-value="lime" type="button">🟢 LIME</button>
-        <button class="opt-btn" id="xai-shap" data-value="shap" type="button">🟣 SHAP</button>
-      </div>
-    </div>
-
-    <!-- Model Mimarisi Seçimi -->
-    <div class="option-group" id="modelTypeGroup">
-      <label class="option-label">🧬 Model Mimarisi</label>
-      <div class="option-buttons" role="group" aria-label="Model Mimarisi">
-        <button class="opt-btn active" id="model-eff" data-value="efficientnet" type="button">⚡ EfficientNet-B0 (Varsayılan)</button>
-        <button class="opt-btn" id="model-res" data-value="resnet50" type="button">🛡️ ResNet50</button>
-      </div>
-    </div>
-
-    <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="Görüntü yükle">
-      <input type="file" id="fileInput" accept="image/*" style="display:none" />
-      <div class="upload-animation" id="uploadAnimation">
-        <div class="upload-ring"></div>
-        <div class="upload-icon-wrapper">
-          <svg class="upload-svg" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="30" stroke="url(#ug)" stroke-width="1.5" stroke-dasharray="4 4"/>
-            <path d="M32 44 L32 22" stroke="url(#ug2)" stroke-width="2.5" stroke-linecap="round"/>
-            <path d="M22 30 L32 20 L42 30" stroke="url(#ug2)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M20 48 L44 48" stroke="url(#ug2)" stroke-width="2.5" stroke-linecap="round"/>
-            <defs>
-              <linearGradient id="ug" x1="0" y1="0" x2="64" y2="64">
-                <stop offset="0%" stop-color="#4facfe" stop-opacity="0.4"/>
-                <stop offset="100%" stop-color="#00d4aa" stop-opacity="0.4"/>
-              </linearGradient>
-              <linearGradient id="ug2" x1="0" y1="0" x2="64" y2="64">
-                <stop offset="0%" stop-color="#4facfe"/>
-                <stop offset="100%" stop-color="#00d4aa"/>
-              </linearGradient>
-            </defs>
-          </svg>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div id="uploadAnimation">
+          <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <p class="upload-hint"><strong>Görüntüyü buraya bırakın</strong> ya da</p>
+          <button class="btn btn-secondary btn-sm" id="browseBtn" type="button">Dosya seç</button>
+          <p class="hint">JPG, PNG, BMP, TIFF · en fazla 32 MB</p>
         </div>
-        <p class="upload-hint">Görüntüyü buraya sürükleyin veya</p>
-        <button class="btn btn-primary" id="browseBtn" type="button">Dosya Seç</button>
-        <p class="upload-formats">JPG, PNG, BMP, TIFF — Maks. 32 MB</p>
-      </div>
-
-      <!-- Yüklenen görüntü önizlemesi -->
-      <div class="preview-container" id="previewContainer" style="display:none">
-        <img id="previewImg" alt="Önizleme" class="preview-img" />
-        <div class="preview-info" id="previewInfo"></div>
-        <div class="preview-actions">
-          <button class="btn btn-outline" id="resetBtn" type="button">🔄 Değiştir</button>
-          <button class="btn btn-primary btn-analyze" id="analyzeBtn" type="button">
-            <span class="btn-icon">🔬</span>
-            <span>Analiz Et</span>
-            <div class="btn-shimmer"></div>
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── LOADING ─── -->
-  <div class="loading-container" id="loadingContainer" style="display:none">
-    <div class="loading-card card">
-      <div class="loading-dna">
-        <div class="dna-strand"></div>
-        <div class="dna-strand dna-strand-2"></div>
-      </div>
-      <div class="loading-text">
-        <h3>AI Analizi Yapılıyor</h3>
-        <p id="loadingStep">Görüntü işleniyor...</p>
-      </div>
-      <div class="loading-steps">
-        <div class="step-item active" id="step1">
-          <div class="step-dot"></div>
-          <span>Ön İşleme</span>
-        </div>
-        <div class="step-item" id="step2">
-          <div class="step-dot"></div>
-          <span>Model Çıkarımı</span>
-        </div>
-        <div class="step-item" id="step3">
-          <div class="step-dot"></div>
-          <span>XAI + Segmentasyon</span>
-        </div>
-        <div class="step-item" id="step4">
-          <div class="step-dot"></div>
-          <span>Karşı-olgusal</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ─── RESULTS ─── -->
-  <section class="results-section" id="resultsSection" style="display:none">
-
-    <!-- Risk Skoru Kartı -->
-    <div class="results-top">
-      <div class="risk-card card" id="riskCard">
-        <div class="card-header">
-          <div class="card-icon">⚡</div>
-          <div>
-            <h2 class="card-title">Tahmin Sonucu</h2>
-            <p class="card-subtitle" id="processingTime"></p>
-          </div>
-          <div class="model-badge" id="modelBadge">Demo Modu</div>
-        </div>
-
-        <div class="demo-warning" id="demoWarning" style="display:none">
-          ⚠️ Eğitilmiş model dosyası bulunamadı: sonuçlar rastgele ağırlıklarla üretildi ve anlamsızdır.
-        </div>
-
-        <!-- Lezyon Tespiti Bantı -->
-        <div class="lezyon-banner" id="lezyonBanner" style="display:none">
-          <span class="lezyon-icon" id="lezyonIcon">∅</span>
-          <span id="lezyonText">—</span>
-        </div>
-
-        <div class="risk-content">
-          <div class="gauge-container">
-            <svg class="gauge-svg" viewBox="0 0 200 120" id="gaugeSvg">
-              <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100"/>
-              <path class="gauge-fill" id="gaugeFill" d="M 20 100 A 80 80 0 0 1 180 100" stroke-dasharray="0 251"/>
-              <text class="gauge-value" id="gaugeValue" x="100" y="90" text-anchor="middle">0%</text>
-              <text class="gauge-label-svg" x="100" y="108" text-anchor="middle">Risk Skoru</text>
-              <text x="15" y="115" class="gauge-end-label">0</text>
-              <text x="185" y="115" class="gauge-end-label" text-anchor="end">100</text>
-            </svg>
-            <div class="gauge-class-badge" id="gaugeClass">—</div>
-          </div>
-
-          <div class="prob-bars">
-            <div class="prob-row">
-              <span class="prob-label benign-label">🟢 Benign</span>
-              <div class="prob-bar-track">
-                <div class="prob-bar-fill benign-fill" id="benignBar" style="width:0%"></div>
-              </div>
-              <span class="prob-val" id="benignVal">0%</span>
-            </div>
-            <div class="prob-row">
-              <span class="prob-label malign-label">🔴 Malign</span>
-              <div class="prob-bar-track">
-                <div class="prob-bar-fill malign-fill" id="malignBar" style="width:0%"></div>
-              </div>
-              <span class="prob-val" id="malignVal">0%</span>
+        <div id="previewContainer" style="display:none">
+          <div class="preview">
+            <img id="previewImg" class="preview-img" alt="Seçilen hücre görüntüsü" />
+            <div class="preview-text">
+              <p class="preview-info num" id="previewInfo"></p>
+              <button class="btn-link" id="resetBtn" type="button">Başka görüntü seç</button>
             </div>
           </div>
-
-          <!-- XAI + Modalite Etiketi -->
-          <div class="analysis-meta" id="analysisMeta"></div>
         </div>
       </div>
 
-      <!-- Açıklama Metni -->
-      <div class="explanation-card card" id="explanationCard">
-        <div class="card-header">
-          <div class="card-icon">💡</div>
-          <div>
-            <h2 class="card-title">XAI Açıklaması</h2>
-            <p class="card-subtitle" id="xaiMethodLabel">Grad-CAM · Karşı-Olgusal Analiz</p>
+      <h3 class="field-label samples-title">Örnek görüntüler</h3>
+      <p class="hint samples-hint">Ayrı test setinden, model bunları eğitimde hiç görmedi. Tıklayınca analiz başlar.</p>
+      <div class="samples" id="samples"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="settingsTitle">
+      <h2 class="panel-title" id="settingsTitle"><span class="chip chip-violet" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>Ayarlar</h2>
+      <div class="field" id="xaiGroup">
+        <span class="field-label" id="xaiLabel">Açıklama yöntemi (XAI)</span>
+        <div class="segmented" role="group" aria-labelledby="xaiLabel">
+          <button class="opt-btn active" id="xai-gradcam" data-value="gradcam" type="button" aria-pressed="true">Grad-CAM</button>
+          <button class="opt-btn" id="xai-lime" data-value="lime" type="button" aria-pressed="false">LIME</button>
+          <button class="opt-btn" id="xai-shap" data-value="shap" type="button" aria-pressed="false">SHAP</button>
+        </div>
+        <p class="hint">Grad-CAM birkaç saniye, LIME ve SHAP daha uzun sürer.</p>
+      </div>
+      <div class="field" id="modelTypeGroup">
+        <span class="field-label" id="modelLabel">Model</span>
+        <div class="segmented" role="group" aria-labelledby="modelLabel">
+          <button class="opt-btn active" id="model-eff" data-value="efficientnet" type="button" aria-pressed="true">EfficientNet-B0</button>
+          <button class="opt-btn" id="model-res" data-value="resnet50" type="button" aria-pressed="false">ResNet50</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" id="analyzeBtn" type="button" disabled>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>
+        <span id="analyzeBtnText">Analiz et</span>
+      </button>
+    </section>
+
+    <section class="panel" id="historyPanel" style="display:none" aria-labelledby="historyTitle">
+      <h2 class="panel-title" id="historyTitle"><span class="chip chip-slate" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Son analizler</h2>
+      <ul class="history" id="historyList"></ul>
+    </section>
+  </aside>
+
+  <!-- ─── Sağ: çalışma alanı ─── -->
+  <main class="workspace">
+    <section class="kpis" id="kpiStrip" hidden aria-label="Model başarımı özeti">
+      <div class="kpi kpi-blue"><span class="kpi-val num" id="kpiAcc">—</span><span class="kpi-lbl">Doğruluk</span></div>
+      <div class="kpi kpi-teal"><span class="kpi-val num" id="kpiAuc">—</span><span class="kpi-lbl">AUC-ROC</span></div>
+      <div class="kpi kpi-rose"><span class="kpi-val num" id="kpiSens">—</span><span class="kpi-lbl">Duyarlılık <span class="kpi-sub">malign yakalama</span></span></div>
+      <div class="kpi kpi-violet"><span class="kpi-val num" id="kpiSpec">—</span><span class="kpi-lbl">Özgüllük <span class="kpi-sub">benign tanıma</span></span></div>
+      <p class="kpi-note" id="kpiNote">EfficientNet-B0 · ayrı test seti, modelin eğitimde hiç görmediği görüntüler</p>
+    </section>
+
+    <div class="work-top">
+
+      <section class="panel viewer-panel" id="imageComparison" aria-labelledby="viewerTitle">
+        <div class="panel-head">
+          <h2 class="panel-title" id="viewerTitle"><span class="chip chip-teal" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Görüntüleyici</h2>
+          <span class="muted num small" id="viewerInfo"></span>
+        </div>
+        <div class="viewer-stage" id="viewerStage">
+          <img id="viewerBase" alt="" hidden />
+          <img id="viewerOverlay" class="viewer-overlay" alt="" hidden />
+          <div class="viewer-empty" id="viewerEmpty">
+            <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+            <p>Soldan bir örnek seçin ya da kendi görüntünüzü yükleyin.</p>
+          </div>
+          <div class="viewer-busy" id="viewerBusy" hidden><span class="spinner" aria-hidden="true"></span>Analiz ediliyor</div>
+        </div>
+
+        <div id="viewerControls" hidden>
+          <div class="view-tabs" role="tablist" aria-label="Görünüm">
+            <button class="view-tab active" role="tab" aria-selected="true" data-view="isi" type="button">
+              <img id="heatmapImg" alt="" /><span>Isı haritası</span>
+            </button>
+            <button class="view-tab" role="tab" aria-selected="false" data-view="orijinal" type="button">
+              <img id="originalImg" alt="" /><span>Orijinal</span>
+            </button>
+            <button class="view-tab" role="tab" aria-selected="false" data-view="unet" type="button">
+              <img id="segmentationImg" alt="" /><span>U-Net sınırı</span>
+            </button>
+            <button class="view-tab" role="tab" aria-selected="false" data-view="bindirme" type="button">
+              <img id="overlayImg" alt="" /><span id="overlayLabel">Bindirme</span>
+            </button>
+          </div>
+          <div class="opacity-row" id="opacityRow">
+            <label for="opacityRange">Isı haritası yoğunluğu</label>
+            <input type="range" id="opacityRange" min="0" max="100" value="55" />
+            <span class="num" id="opacityVal">%55</span>
+          </div>
+          <p class="viewer-caption" id="viewerCaption"></p>
+          <div class="viewer-legend" id="overlayLegend"></div>
+          <p class="viewer-caption num" id="segStats"></p>
+        </div>
+      </section>
+
+      <section class="panel result-panel" id="summaryPanel" aria-labelledby="summaryTitle" aria-live="polite">
+        <h2 class="panel-title" id="summaryTitle"><span class="chip chip-slate" id="summaryChip" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Sonuç</h2>
+
+        <div class="error-box" id="errorContainer" role="alert" style="display:none">
+          <p class="error-title">Analiz yapılamadı</p>
+          <p id="errorMsg">Bir hata oluştu.</p>
+          <button class="btn btn-secondary btn-sm" id="errorRetryBtn" type="button">Tekrar dene</button>
+        </div>
+
+        <p class="muted" id="summaryEmpty">Henüz analiz yok. Bir örneğe tıklayın ya da görüntü yükleyip <strong>Analiz et</strong> düğmesine basın.</p>
+
+        <div id="loadingContainer" style="display:none">
+          <p class="loading-line"><span class="spinner" aria-hidden="true"></span>Analiz ediliyor <span class="num muted" id="loadingStep">0 sn</span></p>
+          <div class="skeleton" aria-hidden="true">
+            <span class="sk sk-lg"></span><span class="sk sk-bar"></span>
+            <span class="sk"></span><span class="sk"></span><span class="sk sk-short"></span>
+          </div>
+          <p class="hint">İlk analiz, modeller belleğe yüklendiği için daha uzun sürebilir.</p>
+        </div>
+
+        <div id="riskCard" style="display:none">
+          <p class="result-meta"><span id="modelBadge"></span><span id="xaiMethodLabel"></span><span class="num" id="processingTime"></span></p>
+          <p class="notice-warn" id="demoWarning" style="display:none">Eğitilmiş model dosyası bulunamadı. Sonuçlar rastgele ağırlıklarla üretildi ve anlamsızdır.</p>
+
+          <div class="result-hero" id="resultHero">
+          <div class="result-head">
+            <p class="result-class" id="gaugeClass">—</p>
+            <p class="truth" id="truthBadge" hidden></p>
+          </div>
+          <p class="result-prob">Malign olasılığı <strong class="num" id="malignVal">—</strong></p>
+          <div class="prob-scale" aria-hidden="true">
+            <div class="prob-track">
+              <div class="prob-fill" id="malignBar"></div>
+              <div class="prob-threshold" id="probThreshold"></div>
+            </div>
+            <div class="prob-axis num">
+              <span>0</span><span class="prob-axis-thr" id="probThresholdLabel">eşik %50</span><span>100</span>
+            </div>
+          </div>
+          <p class="result-text" id="lezyonText"></p>
+          </div>
+
+          <h3 class="sub-title">Açıklama</h3>
+          <dl class="facts" id="explanationText"></dl>
+
+          <p class="note">Olasılık, modelin bu görüntüye verdiği puandır, hastalık riski değildir. Isı haritası modelin nereye baktığını gösterir, nedenselliğin kanıtı değildir. Klinik karar için yetkili uzman görüşü gerekir.</p>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="downloadBtn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>
+              <span id="downloadBtnText">PDF raporu indir</span>
+            </button>
+            <button class="btn btn-secondary" id="newAnalysisBtn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+              Yeni analiz
+            </button>
           </div>
         </div>
-        <div class="explanation-text" id="explanationText"></div>
-        <div class="disclaimer">
-          ⚠️ Bu sistem araştırma amaçlıdır. Klinik tanı için yetkili uzman görüşü alınmalıdır.
-        </div>
-      </div>
+      </section>
     </div>
 
-    <!-- Görüntü Karşılaştırma -->
-    <div class="image-comparison card" id="imageComparison">
-      <div class="card-header">
-        <div class="card-icon">🗺️</div>
-        <div>
-          <h2 class="card-title">XAI Görselleştirme</h2>
-          <p class="card-subtitle" id="xaiVisualLabel">Modelin karar verirken dikkat ettiği bölgeler — kırmızı = yüksek önem</p>
+    <!-- Ayrıntılar -->
+    <div id="resultsSection" style="display:none">
+      <section class="panel" id="cfCard" aria-labelledby="cfTitle">
+        <h2 class="panel-title" id="cfTitle"><span class="chip chip-amber" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></span>Karşı-olgusal analiz</h2>
+        <p class="section-lead">Görüntü bulanıklaşsa, parlaklığı ya da kontrastı değişse karar değişir miydi? Beş değişiklik türü 11 kademede (%0–%100) uygulandı ve model her kademede yeniden çalıştırıldı.</p>
+        <div class="cf-grid">
+          <figure class="fig">
+            <img class="plot" id="cfPlotImg" alt="Değişiklik şiddetine göre malign olasılığı grafiği. Sayısal özet aşağıdaki tabloda." />
+            <figcaption>Değişiklik şiddetine göre malign olasılığı. Kesikli çizgi karar eşiğidir.</figcaption>
+          </figure>
+          <figure class="fig cf-fig">
+            <div class="fig-frame"><img id="cfImg" alt="Kararı çeviren en küçük değişiklik uygulanmış görüntü" /></div>
+            <figcaption><span id="cfImgLabel">Kararı çeviren en küçük değişiklik</span>
+              <span class="fig-stat num" id="cfStats"></span>
+            </figcaption>
+          </figure>
         </div>
-      </div>
-
-      <div class="comparison-grid">
-        <div class="img-panel">
-          <div class="img-label">📷 Orijinal Görüntü</div>
-          <img id="originalImg" alt="Orijinal" class="result-img" />
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Değişiklik</th>
+                <th scope="col">Kararın değiştiği şiddet</th>
+                <th scope="col">O şiddette malign olasılığı</th>
+                <th scope="col">%100 şiddette malign olasılığı</th>
+              </tr>
+            </thead>
+            <tbody id="cfTableBody"></tbody>
+          </table>
         </div>
-        <div class="img-panel">
-          <div class="img-label">🔥 Isı Haritası (Grad-CAM)</div>
-          <img id="heatmapImg" alt="Isı Haritası" class="result-img" />
-        </div>
-        <div class="img-panel">
-          <div class="img-label">📐 Hücre / Çekirdek Sınırı (U-Net)</div>
-          <img id="segmentationImg" alt="U-Net Segmentasyon" class="result-img" />
-          <div class="seg-stats" id="segStats"></div>
-        </div>
-        <div class="img-panel highlight-panel">
-          <div class="img-label" id="overlayLabel">🎯 Süperpozisyon (XAI Overlay)</div>
-          <img id="overlayImg" alt="XAI Overlay" class="result-img" />
-          <div class="overlay-legend">
-            <span class="legend-item"><span class="legend-color cold"></span> Düşük önem</span>
-            <span class="legend-item"><span class="legend-color hot"></span> Yüksek önem</span>
-          </div>
-        </div>
-      </div>
+        <p class="caption">Şiddet ölçeği: %100 bulanıklıkta Gauss sigma, görüntünün kısa kenarının %5'idir. %100 parlaklık değişimi her piksele ±100 gri seviyedir. %100 kontrast azalışı kontrastın %90'ını giderir, %100 kontrast artışı kontrastı iki katına çıkarır.</p>
+      </section>
     </div>
 
-    <!-- Karşı-olgusal analiz -->
-    <div class="card cf-card" id="cfCard">
-      <div class="card-header">
-        <div class="card-icon">🔁</div>
-        <div>
-          <h2 class="card-title">Karşı-Olgusal Analiz</h2>
-          <p class="card-subtitle">Görüntü bulanık, daha parlak/karanlık ya da farklı kontrastta olsaydı karar değişir miydi?</p>
-        </div>
-      </div>
-      <div class="cf-grid">
-        <div class="img-panel cf-plot-panel">
-          <img id="cfPlotImg" alt="Karşı-olgusal eğriler" class="result-img cf-plot" />
-        </div>
-        <div class="img-panel">
-          <div class="img-label" id="cfImgLabel">Kararı değiştiren en küçük değişiklik</div>
-          <img id="cfImg" alt="Karşı-olgusal görüntü" class="result-img" />
-          <div class="seg-stats" id="cfStats"></div>
-        </div>
-      </div>
-    </div>
+    <section class="panel" id="perfCard" style="display:none" aria-labelledby="perfTitle">
+      <h2 class="panel-title" id="perfTitle"><span class="chip chip-indigo" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span>Model başarımı</h2>
+      <div id="perfTable"></div>
+      <p class="caption">Veri: 1.061 tek hücre görüntüsü, 13 hücre sınıfı (256 benign, 805 malign). Ayrı test seti, eğitimle aynı lamı paylaşmaz.</p>
+    </section>
+  </main>
+</div>
 
-    <!-- Model başarımı -->
-    <div class="card perf-card" id="perfCard" style="display:none">
-      <div class="card-header">
-        <div class="card-icon">📊</div>
-        <div>
-          <h2 class="card-title">Model Başarımı</h2>
-          <p class="card-subtitle">5 katlı çapraz doğrulama (ortalama ± std) ve modelin hiç görmediği ayrı test seti</p>
-        </div>
-      </div>
-      <div class="perf-table-wrap" id="perfTable"></div>
-    </div>
-
-    <!-- Yeniden Analiz -->
-    <div class="reanalyze-bar">
-      <button class="btn btn-outline btn-lg" id="newAnalysisBtn" type="button">
-        🔄 Yeni Analiz Yap
-      </button>
-      <button class="btn btn-primary btn-lg" id="downloadBtn" type="button">
-        ⬇️ PDF Rapor İndir
-      </button>
-    </div>
-
-  </section>
-
-  <!-- ─── ERROR ─── -->
-  <div class="error-container card" id="errorContainer" style="display:none">
-    <div class="error-icon">❌</div>
-    <h3 class="error-title">Analiz Hatası</h3>
-    <p class="error-msg" id="errorMsg">Bir hata oluştu.</p>
-    <button class="btn btn-outline" id="errorRetryBtn" type="button">Tekrar Dene</button>
-  </div>
-
-</main>
-
-<!-- ══════════════════ FOOTER ══════════════════ -->
-<footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-brand">XAI-GYN v2.0</div>
-    <div class="footer-links">
-      <span>EfficientNet-B0 · ResNet50</span>
-      <span>·</span>
-      <span>Grad-CAM · LIME · SHAP · Karşı-olgusal</span>
-      <span>·</span>
-      <span>U-Net</span>
-      <span>·</span>
-      <span>Flask</span>
-    </div>
-    <div class="footer-note">Araştırma / eğitim prototipi · Klinik tanı aracı değildir · Mühendisler için Bilgisayar Programlama dönem projesi</div>
-  </div>
+<footer class="site-footer">
+  XAI-GYN · İstanbul Arel Üniversitesi, Mühendisler için Bilgisayar Programlama dönem projesi (2026–2027 Güz) · Araştırma ve eğitim prototipidir, klinik tanı aracı değildir.
 </footer>
 
 <script src="/static/js/main.js"></script>
