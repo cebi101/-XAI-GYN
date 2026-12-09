@@ -7,7 +7,9 @@ aynı modelin olasılıkları 0,1'e kadar kaydı (ör. CYL13001: 0,648 → 0,757
 sürümleri değişince modelin raporlanan sonuçlardan sessizce uzaklaşmasını yakalar.
 
 Referans değerler `sonuclar/test/*_test_tahminler.csv` dosyalarından alındı (Apple M3, torch 2.8.0,
-OpenCV 4.13). ResNet50 checkpoint'i float16 saklandığı için toleransı daha geniş.
+OpenCV 4.13). Tolerans 0,02: farklı işlemci mimarilerinde (ör. GitHub Actions'taki x86_64) kayan nokta
+farkları en fazla ~0,003 olasılık oynatıyor; OpenCV 5 kayması ise 0,115'ti. Yani test donanım gürültüsüne
+takılmaz ama kütüphane kaymasını yakalar.
 """
 from pathlib import Path
 
@@ -28,7 +30,7 @@ REFERANS = {
     "resnet50": {"CYL08001.JPG": 0.8815, "LET94001.JPG": 0.4656, "MOD66001.JPG": 0.3665,
                  "AIS26001.JPG": 0.0143},
 }
-TOLERANS = {"efficientnet": 2e-3, "resnet50": 1e-2}
+TOLERANS = {"efficientnet": 0.02, "resnet50": 0.02}
 
 
 @pytest.mark.parametrize("model_type", list(REFERANS))

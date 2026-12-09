@@ -307,7 +307,7 @@ Benzer boyutlu alt kümede boyut kuralı şans düzeyine inerken iki model de y�
 Web uygulaması gerçek modellerle hem yerel olarak hem de Docker konteynerinde çalıştırıldı.
 
 - **Analiz süresi:** Docker konteynerinde (CPU) bir görüntünün tam analizi (sınıflandırma, U-Net ve 55 görüntülük karşı-olgusal analiz dahil) Grad-CAM ile 2–5 saniye, LIME ile ~8 saniye, SHAP ile ~16 saniye sürdü. Konteyner iki model yüklüyken ~1 GB bellek kullandı.
-- **Tekrarlanabilirlik:** Konteynerin 221 test görüntüsünde ürettiği tahminler raporlanan tahminlerle aynı. Karmaşıklık matrisleri birebir tuttu.
+- **Tekrarlanabilirlik:** Konteynerin (Apple Silicon) 221 test görüntüsünde ürettiği tahminler raporlanan tahminlerle aynı. Karmaşıklık matrisleri birebir tuttu. x86_64 işlemcili GitHub Actions sunucusunda kayan nokta farkları nedeniyle olasılıklar en fazla ~0,003 oynadı.
 - **Kütüphane sürümleri:** Kütüphane sürümleri sabitlenmeden önce yeni OpenCV sürümü (5.1) görüntü yeniden boyutlandırmayı biraz farklı yaptığı için olasılıklar 0,1'e kadar kayıyordu. Bu yüzden sürümler sabitlendi ve bunu denetleyen bir test eklendi (`tests/test_tekrarlanabilirlik.py`).
 
 ![Web arayüzü (Docker konteynerinden, test setindeki bir orta displazi hücresi)](docs/ekran_goruntuleri/arayuz.jpg)

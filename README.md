@@ -86,7 +86,7 @@ docker run --rm -p 8000:5000 xai-gyn            # → http://localhost:8000
 - **Port:** Konteyner içinde uygulama 5000 portunda çalışır. Bilgisayarda 8000 portuna bağlanır, çünkü macOS'ta 5000 portunu AirPlay Alıcısı kullanır.
 - **İmaj:** Yalnızca CPU sürümü PyTorch içerir ve root olmayan bir kullanıcıyla çalışır. `/health` uç noktası Docker sağlık kontrolü için kullanılır.
 - **Sürümler:** PyTorch 2.8.0 ve OpenCV 4.x'e sabitlendi, çünkü modeller bu sürümlerle eğitildi. OpenCV 5'te görüntü yeniden boyutlandırma biraz farklı sonuç verdiği için olasılıklar 0,1'e kadar kayıyordu. `tests/test_tekrarlanabilirlik.py` bunu denetler.
-- **Ölçümler:** Konteyner, test setindeki tahminleri birebir aynı üretir. İki model yüklüyken yaklaşık 1 GB bellek kullanır.
+- **Ölçümler:** Apple Silicon'daki konteyner, test setindeki tahminleri birebir aynı üretir; x86_64 işlemcilerde kayan nokta farkından olasılıklar en fazla ~0,003 oynar. İki model yüklüyken yaklaşık 1 GB bellek kullanır.
 - **Süre:** CPU'da bir analiz Grad-CAM ile 2–5 saniye, LIME ile ~8 saniye, SHAP ile ~16 saniye sürer.
 
 ### Modelleri yeniden eğitmek
