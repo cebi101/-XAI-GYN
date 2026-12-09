@@ -106,3 +106,6 @@ instance/
 # Sonuç grafikleri (rapor için repoda tutulur)
 !sonuclar/**/*.png
 !sonuclar/**/*.jpg
+
+# Rapor ekran görüntüleri
+!docs/**/*.jpg

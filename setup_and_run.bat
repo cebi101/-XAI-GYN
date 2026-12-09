@@ -33,10 +33,8 @@ echo [4/4] Kutuphaneler kuruluyor...
 pip install -q -r requirements.txt
 
 echo.
-echo ==========================================
-echo   Model Agirliklari İndiriliyor/Kontrol Ediliyor
-echo ==========================================
-python download_weights.py
+echo [Bilgi] Egitilmis modeller models\checkpoints\ klasorunde (efficientnet_best.pth, resnet50_best.pth, unet_best.pth).
+echo [Bilgi] Yeniden egitmek icin: python run_train.py
 
 echo.
 echo ==========================================
