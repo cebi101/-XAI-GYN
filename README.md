@@ -56,23 +56,23 @@ Ayrıntılar: [`sonuclar/OZET.md`](sonuclar/OZET.md) · Rapor: [`RAPOR.md`](RAPO
 ## Kurulum
 
 ```bash
-python -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
+python3 -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Python 3.9+ gerekir. Apple Silicon'da (MPS) ve NVIDIA GPU'da (CUDA) otomatik hızlanır, ikisi de yoksa CPU'da çalışır.
+Python 3.9+ gerekir. Komutlar macOS ve Linux içindir; Windows'ta `python3` yerine `python` yazın. Apple Silicon'da (MPS) ve NVIDIA GPU'da (CUDA) otomatik hızlanır, ikisi de yoksa CPU'da çalışır.
 
 ## Kullanım
 
 ```bash
 # Web arayüzü  →  http://localhost:5050
-python web/app.py
+python3 web/app.py
 
 # Komut satırı
-python demo_inference.py --image "veri setleri/celler_150200/CIS02001.JPG" --save cikti/gradcam.png   # test setinden bir görüntü
+python3 demo_inference.py --image "veri setleri/celler_150200/CIS02001.JPG" --save cikti/gradcam.png   # test setinden bir görüntü
 
 # Testler
-python -m pytest tests -q
+python3 -m pytest tests -q
 ```
 
 ### Docker
@@ -92,14 +92,14 @@ docker run --rm -p 8000:5000 xai-gyn            # → http://localhost:8000
 ### Modelleri yeniden eğitmek
 
 ```bash
-python prepare_dataset.py                          # data/splits.csv (zaten repoda)
-python -m src.train --model all                    # 5 katlı CV + test (EfficientNet-B0, ResNet50)
-python -m src.segmentation                         # U-Net (otomatik maskelerle)
-python -m src.xai.karsilastirma --model efficientnet  # XAI karşılaştırması + karşı-olgusal test analizi
-python -m src.rapor                                # sonuclar/OZET.md
+python3 prepare_dataset.py                          # data/splits.csv (zaten repoda)
+python3 -m src.train --model all                    # 5 katlı CV + test (EfficientNet-B0, ResNet50)
+python3 -m src.segmentation                         # U-Net (otomatik maskelerle)
+python3 -m src.xai.karsilastirma --model efficientnet  # XAI karşılaştırması + karşı-olgusal test analizi
+python3 -m src.rapor                                # sonuclar/OZET.md
 ```
 
-Hepsi birden: `python run_train.py`. Apple M3'te toplam yaklaşık 3-4 saat sürer.
+Hepsi birden: `python3 run_train.py`. Apple M3'te toplam yaklaşık 3-4 saat sürer.
 
 ## REST API
 
