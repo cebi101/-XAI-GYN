@@ -1,0 +1,307 @@
+
+=== efficientnet | kat 1/5 | eğitim 678 doğrulama 162 | mps ===
+[Model] XAIGynModel (efficientnet) — 4,010,110 eğitilebilir parametre
+[efficientnet-k0] epoch 01/30 | train loss 0.4931 acc 0.715 | val loss 0.2302 AUC 0.9750 bal.acc 0.930  ✓ | 30.6s
+[efficientnet-k0] epoch 02/30 | train loss 0.2616 acc 0.863 | val loss 0.2059 AUC 0.9899 bal.acc 0.913  ✓ | 34.7s
+[efficientnet-k0] epoch 03/30 | train loss 0.1890 acc 0.912 | val loss 0.1078 AUC 0.9948 bal.acc 0.963  ✓ | 36.8s
+[efficientnet-k0] epoch 04/30 | train loss 0.1589 acc 0.940 | val loss 0.1085 AUC 0.9942 bal.acc 0.963 | 25.6s
+[efficientnet-k0] epoch 05/30 | train loss 0.1333 acc 0.948 | val loss 0.1290 AUC 0.9940 bal.acc 0.946 | 24.7s
+[efficientnet-k0] epoch 06/30 | train loss 0.1206 acc 0.947 | val loss 0.1327 AUC 0.9962 bal.acc 0.950  ✓ | 25.1s
+[efficientnet-k0] epoch 07/30 | train loss 0.1310 acc 0.953 | val loss 0.0720 AUC 0.9974 bal.acc 0.980  ✓ | 24.1s
+[efficientnet-k0] epoch 08/30 | train loss 0.1271 acc 0.948 | val loss 0.1543 AUC 0.9905 bal.acc 0.951 | 23.0s
+[efficientnet-k0] epoch 09/30 | train loss 0.1237 acc 0.956 | val loss 0.1353 AUC 0.9929 bal.acc 0.955 | 23.3s
+[efficientnet-k0] epoch 10/30 | train loss 0.1171 acc 0.932 | val loss 0.0897 AUC 0.9972 bal.acc 0.967 | 22.6s
+[efficientnet-k0] epoch 11/30 | train loss 0.0905 acc 0.971 | val loss 0.0763 AUC 0.9976 bal.acc 0.975  ✓ | 22.5s
+[efficientnet-k0] epoch 12/30 | train loss 0.0841 acc 0.959 | val loss 0.1123 AUC 0.9938 bal.acc 0.947 | 23.6s
+[efficientnet-k0] epoch 13/30 | train loss 0.0609 acc 0.976 | val loss 0.1564 AUC 0.9927 bal.acc 0.943 | 27.5s
+[efficientnet-k0] epoch 14/30 | train loss 0.0818 acc 0.968 | val loss 0.0893 AUC 0.9972 bal.acc 0.951 | 44.1s
+[efficientnet-k0] epoch 15/30 | train loss 0.0864 acc 0.973 | val loss 0.0924 AUC 0.9962 bal.acc 0.963 | 26.5s
+[efficientnet-k0] epoch 16/30 | train loss 0.0553 acc 0.979 | val loss 0.0690 AUC 0.9974 bal.acc 0.963 | 40.8s
+[efficientnet-k0] epoch 17/30 | train loss 0.0457 acc 0.988 | val loss 0.0692 AUC 0.9980 bal.acc 0.971  ✓ | 45.0s
+[efficientnet-k0] epoch 18/30 | train loss 0.0641 acc 0.968 | val loss 0.0860 AUC 0.9980 bal.acc 0.971 | 46.8s
+[efficientnet-k0] epoch 19/30 | train loss 0.0593 acc 0.979 | val loss 0.0615 AUC 0.9984 bal.acc 0.983  ✓ | 51.1s
+[efficientnet-k0] epoch 20/30 | train loss 0.0348 acc 0.985 | val loss 0.0668 AUC 0.9980 bal.acc 0.979 | 44.0s
+[efficientnet-k0] epoch 21/30 | train loss 0.0298 acc 0.993 | val loss 0.0740 AUC 0.9980 bal.acc 0.967 | 45.6s
+[efficientnet-k0] epoch 22/30 | train loss 0.0303 acc 0.993 | val loss 0.0849 AUC 0.9978 bal.acc 0.975 | 49.1s
+[efficientnet-k0] epoch 23/30 | train loss 0.0318 acc 0.991 | val loss 0.0776 AUC 0.9972 bal.acc 0.967 | 52.7s
+[efficientnet-k0] epoch 24/30 | train loss 0.0418 acc 0.985 | val loss 0.0832 AUC 0.9972 bal.acc 0.971 | 43.8s
+[efficientnet-k0] epoch 25/30 | train loss 0.0348 acc 0.988 | val loss 0.0709 AUC 0.9982 bal.acc 0.975 | 44.3s
+[efficientnet-k0] epoch 26/30 | train loss 0.0535 acc 0.978 | val loss 0.0775 AUC 0.9972 bal.acc 0.975 | 44.1s
+[efficientnet-k0] epoch 27/30 | train loss 0.0365 acc 0.985 | val loss 0.0716 AUC 0.9976 bal.acc 0.975 | 43.5s
+[efficientnet-k0] early stopping (en iyi epoch 19, AUC 0.9984)
+
+=== efficientnet | kat 2/5 | eğitim 672 doğrulama 168 | mps ===
+[Model] XAIGynModel (efficientnet) — 4,010,110 eğitilebilir parametre
+[efficientnet-k1] epoch 01/30 | train loss 0.4610 acc 0.771 | val loss 0.1328 AUC 0.9928 bal.acc 0.956  ✓ | 47.2s
+[efficientnet-k1] epoch 02/30 | train loss 0.2673 acc 0.853 | val loss 0.2058 AUC 0.9827 bal.acc 0.929 | 50.7s
+[efficientnet-k1] epoch 03/30 | train loss 0.1741 acc 0.888 | val loss 0.2763 AUC 0.9678 bal.acc 0.919 | 51.0s
+[efficientnet-k1] epoch 04/30 | train loss 0.1888 acc 0.906 | val loss 0.1721 AUC 0.9765 bal.acc 0.925 | 52.7s
+[efficientnet-k1] epoch 05/30 | train loss 0.1349 acc 0.955 | val loss 0.2233 AUC 0.9726 bal.acc 0.921 | 50.8s
+[efficientnet-k1] epoch 06/30 | train loss 0.1586 acc 0.917 | val loss 0.1440 AUC 0.9779 bal.acc 0.975 | 44.1s
+[efficientnet-k1] epoch 07/30 | train loss 0.1344 acc 0.927 | val loss 0.2324 AUC 0.9880 bal.acc 0.925 | 43.4s
+[efficientnet-k1] epoch 08/30 | train loss 0.1047 acc 0.958 | val loss 0.1950 AUC 0.9814 bal.acc 0.925 | 46.0s
+[efficientnet-k1] epoch 09/30 | train loss 0.0806 acc 0.967 | val loss 0.1815 AUC 0.9794 bal.acc 0.921 | 49.8s
+[efficientnet-k1] early stopping (en iyi epoch 1, AUC 0.9928)
+
+=== efficientnet | kat 3/5 | eğitim 660 doğrulama 180 | mps ===
+[Model] XAIGynModel (efficientnet) — 4,010,110 eğitilebilir parametre
+[efficientnet-k2] epoch 01/30 | train loss 0.4864 acc 0.727 | val loss 0.1426 AUC 0.9901 bal.acc 0.940  ✓ | 60.5s
+[efficientnet-k2] epoch 02/30 | train loss 0.2571 acc 0.870 | val loss 0.1152 AUC 0.9913 bal.acc 0.948  ✓ | 44.3s
+[efficientnet-k2] epoch 03/30 | train loss 0.1957 acc 0.920 | val loss 0.1075 AUC 0.9948 bal.acc 0.963  ✓ | 43.2s
+[efficientnet-k2] epoch 04/30 | train loss 0.1468 acc 0.945 | val loss 0.0546 AUC 0.9985 bal.acc 0.978  ✓ | 43.4s
+[efficientnet-k2] epoch 05/30 | train loss 0.1835 acc 0.905 | val loss 0.0745 AUC 0.9955 bal.acc 0.944 | 42.9s
+[efficientnet-k2] epoch 06/30 | train loss 0.1595 acc 0.933 | val loss 0.0829 AUC 0.9963 bal.acc 0.944 | 37.8s
+[efficientnet-k2] epoch 07/30 | train loss 0.1201 acc 0.948 | val loss 0.0494 AUC 0.9983 bal.acc 0.974 | 21.0s
+[efficientnet-k2] epoch 08/30 | train loss 0.1209 acc 0.959 | val loss 0.0552 AUC 0.9980 bal.acc 0.974 | 21.0s
+[efficientnet-k2] epoch 09/30 | train loss 0.0906 acc 0.974 | val loss 0.0710 AUC 0.9967 bal.acc 0.970 | 21.0s
+[efficientnet-k2] epoch 10/30 | train loss 0.0892 acc 0.956 | val loss 0.0625 AUC 0.9973 bal.acc 0.959 | 21.2s
+[efficientnet-k2] epoch 11/30 | train loss 0.0718 acc 0.968 | val loss 0.0496 AUC 0.9977 bal.acc 0.970 | 21.0s
+[efficientnet-k2] epoch 12/30 | train loss 0.0615 acc 0.979 | val loss 0.0666 AUC 0.9972 bal.acc 0.974 | 20.9s
+[efficientnet-k2] early stopping (en iyi epoch 4, AUC 0.9985)
+
+=== efficientnet | kat 4/5 | eğitim 667 doğrulama 173 | mps ===
+[Model] XAIGynModel (efficientnet) — 4,010,110 eğitilebilir parametre
+[efficientnet-k3] epoch 01/30 | train loss 0.5060 acc 0.724 | val loss 0.2193 AUC 0.9793 bal.acc 0.916  ✓ | 24.0s
+[efficientnet-k3] epoch 02/30 | train loss 0.2417 acc 0.889 | val loss 0.1181 AUC 0.9928 bal.acc 0.955  ✓ | 21.1s
+[efficientnet-k3] epoch 03/30 | train loss 0.1931 acc 0.934 | val loss 0.1469 AUC 0.9940 bal.acc 0.900  ✓ | 21.1s
+[efficientnet-k3] epoch 04/30 | train loss 0.1744 acc 0.925 | val loss 0.1006 AUC 0.9973 bal.acc 0.966  ✓ | 21.1s
+[efficientnet-k3] epoch 05/30 | train loss 0.1722 acc 0.939 | val loss 0.0735 AUC 0.9981 bal.acc 0.974  ✓ | 21.0s
+[efficientnet-k3] epoch 06/30 | train loss 0.1400 acc 0.940 | val loss 0.0895 AUC 0.9959 bal.acc 0.966 | 21.0s
+[efficientnet-k3] epoch 07/30 | train loss 0.1265 acc 0.948 | val loss 0.0644 AUC 0.9973 bal.acc 0.972 | 21.1s
+[efficientnet-k3] epoch 08/30 | train loss 0.1005 acc 0.966 | val loss 0.2324 AUC 0.9788 bal.acc 0.944 | 21.1s
+[efficientnet-k3] epoch 09/30 | train loss 0.1474 acc 0.939 | val loss 0.0474 AUC 0.9986 bal.acc 0.979  ✓ | 24.2s
+[efficientnet-k3] epoch 10/30 | train loss 0.0824 acc 0.969 | val loss 0.0552 AUC 0.9986 bal.acc 0.979 | 22.8s
+[efficientnet-k3] epoch 11/30 | train loss 0.0787 acc 0.978 | val loss 0.0945 AUC 0.9967 bal.acc 0.953 | 23.9s
+[efficientnet-k3] epoch 12/30 | train loss 0.0776 acc 0.969 | val loss 0.0244 AUC 0.9998 bal.acc 0.993  ✓ | 23.3s
+[efficientnet-k3] epoch 13/30 | train loss 0.0688 acc 0.973 | val loss 0.0255 AUC 0.9996 bal.acc 0.983 | 23.1s
+[efficientnet-k3] epoch 14/30 | train loss 0.0500 acc 0.978 | val loss 0.0571 AUC 0.9992 bal.acc 0.974 | 23.1s
+[efficientnet-k3] epoch 15/30 | train loss 0.0660 acc 0.978 | val loss 0.0235 AUC 0.9996 bal.acc 0.993 | 23.6s
+[efficientnet-k3] epoch 16/30 | train loss 0.0619 acc 0.978 | val loss 0.0791 AUC 0.9988 bal.acc 0.944 | 22.4s
+[efficientnet-k3] epoch 17/30 | train loss 0.0746 acc 0.963 | val loss 0.0385 AUC 0.9990 bal.acc 0.983 | 22.3s
+[efficientnet-k3] epoch 18/30 | train loss 0.0564 acc 0.985 | val loss 0.0279 AUC 1.0000 bal.acc 0.993  ✓ | 23.7s
+[efficientnet-k3] epoch 19/30 | train loss 0.0426 acc 0.987 | val loss 0.0245 AUC 0.9994 bal.acc 0.996 | 24.5s
+[efficientnet-k3] epoch 20/30 | train loss 0.0383 acc 0.984 | val loss 0.0397 AUC 0.9990 bal.acc 0.979 | 23.4s
+[efficientnet-k3] epoch 21/30 | train loss 0.0786 acc 0.972 | val loss 0.0547 AUC 0.9990 bal.acc 0.970 | 22.5s
+[efficientnet-k3] epoch 22/30 | train loss 0.0559 acc 0.978 | val loss 0.0343 AUC 0.9994 bal.acc 0.983 | 22.4s
+[efficientnet-k3] epoch 23/30 | train loss 0.0418 acc 0.981 | val loss 0.0361 AUC 0.9994 bal.acc 0.983 | 21.7s
+[efficientnet-k3] epoch 24/30 | train loss 0.0612 acc 0.973 | val loss 0.0183 AUC 1.0000 bal.acc 0.993  ✓ | 22.9s
+[efficientnet-k3] epoch 25/30 | train loss 0.0503 acc 0.982 | val loss 0.0198 AUC 0.9998 bal.acc 0.996 | 22.5s
+[efficientnet-k3] epoch 26/30 | train loss 0.0547 acc 0.976 | val loss 0.0227 AUC 0.9998 bal.acc 0.989 | 24.6s
+[efficientnet-k3] epoch 27/30 | train loss 0.0473 acc 0.985 | val loss 0.0206 AUC 1.0000 bal.acc 0.989 | 24.6s
+[efficientnet-k3] epoch 28/30 | train loss 0.0411 acc 0.982 | val loss 0.0176 AUC 1.0000 bal.acc 0.989  ✓ | 24.6s
+[efficientnet-k3] epoch 29/30 | train loss 0.0351 acc 0.990 | val loss 0.0163 AUC 1.0000 bal.acc 0.993  ✓ | 24.7s
+[efficientnet-k3] epoch 30/30 | train loss 0.0451 acc 0.987 | val loss 0.0181 AUC 1.0000 bal.acc 0.989 | 25.8s
+
+=== efficientnet | kat 5/5 | eğitim 683 doğrulama 157 | mps ===
+[Model] XAIGynModel (efficientnet) — 4,010,110 eğitilebilir parametre
+[efficientnet-k4] epoch 01/30 | train loss 0.4684 acc 0.712 | val loss 0.1643 AUC 0.9883 bal.acc 0.944  ✓ | 30.1s
+[efficientnet-k4] epoch 02/30 | train loss 0.2378 acc 0.917 | val loss 0.0957 AUC 0.9960 bal.acc 0.960  ✓ | 26.7s
+[efficientnet-k4] epoch 03/30 | train loss 0.2113 acc 0.924 | val loss 0.0725 AUC 0.9986 bal.acc 0.980  ✓ | 27.6s
+[efficientnet-k4] epoch 04/30 | train loss 0.1769 acc 0.911 | val loss 0.0576 AUC 0.9992 bal.acc 0.980  ✓ | 22.1s
+[efficientnet-k4] epoch 05/30 | train loss 0.1273 acc 0.950 | val loss 0.0670 AUC 0.9986 bal.acc 0.984 | 22.3s
+[efficientnet-k4] epoch 06/30 | train loss 0.1417 acc 0.940 | val loss 0.0765 AUC 0.9982 bal.acc 0.973 | 24.0s
+[efficientnet-k4] epoch 07/30 | train loss 0.1126 acc 0.956 | val loss 0.0899 AUC 0.9960 bal.acc 0.971 | 22.2s
+[efficientnet-k4] epoch 08/30 | train loss 0.1276 acc 0.963 | val loss 0.1002 AUC 0.9948 bal.acc 0.962 | 22.5s
+[efficientnet-k4] epoch 09/30 | train loss 0.1219 acc 0.943 | val loss 0.0817 AUC 0.9964 bal.acc 0.980 | 26.2s
+[efficientnet-k4] epoch 10/30 | train loss 0.0900 acc 0.969 | val loss 0.0651 AUC 0.9974 bal.acc 0.964 | 22.3s
+[efficientnet-k4] epoch 11/30 | train loss 0.0860 acc 0.977 | val loss 0.0639 AUC 0.9986 bal.acc 0.977 | 21.8s
+[efficientnet-k4] epoch 12/30 | train loss 0.0865 acc 0.962 | val loss 0.1483 AUC 0.9903 bal.acc 0.968 | 21.7s
+[efficientnet-k4] early stopping (en iyi epoch 4, AUC 0.9992)
+
+[efficientnet] ÇAPRAZ DOĞRULAMA ÖZETİ (ortalama ± std):
+  accuracy          : 0.9738 ± 0.0161
+  balanced_accuracy : 0.9779 ± 0.0135
+  auc_roc           : 0.9978 ± 0.0029
+  f1_malign         : 0.9825 ± 0.0105
+  f1_macro          : 0.9651 ± 0.0222
+  sensitivity       : 0.9703 ± 0.0188
+  specificity       : 0.9855 ± 0.0133
+  en iyi epoch'lar: [19, 1, 4, 29, 4] -> final eğitim 4 epoch
+
+=== efficientnet | SON MODEL | 840 görüntü, 4 epoch | mps ===
+[Model] XAIGynModel (efficientnet) — 4,010,110 eğitilebilir parametre
+[efficientnet-final] epoch 01/4 | train loss 0.4419 acc 0.781 | 29.6s
+[efficientnet-final] epoch 02/4 | train loss 0.2554 acc 0.851 | 24.9s
+[efficientnet-final] epoch 03/4 | train loss 0.1926 acc 0.931 | 24.9s
+[efficientnet-final] epoch 04/4 | train loss 0.2059 acc 0.919 | 24.9s
+
+============================================================
+  efficientnet TEST (eşik 0.5)
+============================================================
+  accuracy          : 0.9819
+  balanced_accuracy : 0.9682
+  auc_roc           : 0.9964
+  f1_malign         : 0.9882
+  f1_macro          : 0.9745
+  sensitivity       : 0.9941
+  specificity       : 0.9423
+  Karmaşıklık matrisi [[TN, FP], [FN, TP]]: [[49, 3], [1, 168]]
+============================================================
+[Model] Checkpoint kaydedildi → models/checkpoints/efficientnet_best.pth (epoch=4, val_acc=0.9738)
+
+=== resnet50 | kat 1/5 | eğitim 678 doğrulama 162 | mps ===
+[Model] XAIGynModel (resnet50) — 23,512,130 eğitilebilir parametre
+[resnet50-k0] epoch 01/30 | train loss 0.4013 acc 0.814 | val loss 0.3102 AUC 0.9800 bal.acc 0.874  ✓ | 53.3s
+[resnet50-k0] epoch 02/30 | train loss 0.2822 acc 0.878 | val loss 0.1635 AUC 0.9847 bal.acc 0.939  ✓ | 65.9s
+[resnet50-k0] epoch 03/30 | train loss 0.2116 acc 0.919 | val loss 0.1277 AUC 0.9938 bal.acc 0.963  ✓ | 66.5s
+[resnet50-k0] epoch 04/30 | train loss 0.1723 acc 0.941 | val loss 0.1080 AUC 0.9942 bal.acc 0.951  ✓ | 67.8s
+[resnet50-k0] epoch 05/30 | train loss 0.1730 acc 0.932 | val loss 0.1543 AUC 0.9877 bal.acc 0.942 | 68.0s
+[resnet50-k0] epoch 06/30 | train loss 0.1372 acc 0.938 | val loss 0.0958 AUC 0.9970 bal.acc 0.967  ✓ | 70.8s
+[resnet50-k0] epoch 07/30 | train loss 0.1240 acc 0.968 | val loss 0.1193 AUC 0.9954 bal.acc 0.963 | 75.0s
+[resnet50-k0] epoch 08/30 | train loss 0.0748 acc 0.968 | val loss 0.0458 AUC 0.9994 bal.acc 0.992  ✓ | 70.1s
+[resnet50-k0] epoch 09/30 | train loss 0.0834 acc 0.971 | val loss 0.0918 AUC 0.9958 bal.acc 0.959 | 69.7s
+[resnet50-k0] epoch 10/30 | train loss 0.1244 acc 0.954 | val loss 0.0663 AUC 0.9974 bal.acc 0.983 | 72.1s
+[resnet50-k0] epoch 11/30 | train loss 0.1060 acc 0.947 | val loss 0.0884 AUC 0.9964 bal.acc 0.959 | 64.2s
+[resnet50-k0] epoch 12/30 | train loss 0.0756 acc 0.959 | val loss 0.1380 AUC 0.9913 bal.acc 0.938 | 67.8s
+[resnet50-k0] epoch 13/30 | train loss 0.0712 acc 0.975 | val loss 0.1014 AUC 0.9938 bal.acc 0.963 | 67.8s
+[resnet50-k0] epoch 14/30 | train loss 0.0806 acc 0.972 | val loss 0.0994 AUC 0.9948 bal.acc 0.971 | 69.6s
+[resnet50-k0] epoch 15/30 | train loss 0.0536 acc 0.981 | val loss 0.1254 AUC 0.9925 bal.acc 0.946 | 68.3s
+[resnet50-k0] epoch 16/30 | train loss 0.0721 acc 0.975 | val loss 0.0609 AUC 0.9980 bal.acc 0.971 | 67.1s
+[resnet50-k0] early stopping (en iyi epoch 8, AUC 0.9994)
+
+=== resnet50 | kat 2/5 | eğitim 672 doğrulama 168 | mps ===
+[Model] XAIGynModel (resnet50) — 23,512,130 eğitilebilir parametre
+[resnet50-k1] epoch 01/30 | train loss 0.4480 acc 0.757 | val loss 0.3527 AUC 0.9899 bal.acc 0.875  ✓ | 65.9s
+[resnet50-k1] epoch 02/30 | train loss 0.2421 acc 0.905 | val loss 0.0920 AUC 0.9950 bal.acc 0.954  ✓ | 64.3s
+[resnet50-k1] epoch 03/30 | train loss 0.1361 acc 0.942 | val loss 0.1123 AUC 0.9953 bal.acc 0.938  ✓ | 66.1s
+[resnet50-k1] epoch 04/30 | train loss 0.1588 acc 0.935 | val loss 0.0629 AUC 0.9979 bal.acc 0.975  ✓ | 64.3s
+[resnet50-k1] epoch 05/30 | train loss 0.1210 acc 0.946 | val loss 0.1029 AUC 0.9971 bal.acc 0.942 | 67.2s
+[resnet50-k1] epoch 06/30 | train loss 0.1039 acc 0.961 | val loss 0.0832 AUC 0.9975 bal.acc 0.969 | 65.8s
+[resnet50-k1] epoch 07/30 | train loss 0.0797 acc 0.969 | val loss 0.1381 AUC 0.9950 bal.acc 0.938 | 63.6s
+[resnet50-k1] epoch 08/30 | train loss 0.1170 acc 0.954 | val loss 0.1359 AUC 0.9988 bal.acc 0.932  ✓ | 64.7s
+[resnet50-k1] epoch 09/30 | train loss 0.1187 acc 0.948 | val loss 0.0574 AUC 0.9983 bal.acc 0.989 | 68.0s
+[resnet50-k1] epoch 10/30 | train loss 0.0798 acc 0.973 | val loss 0.0772 AUC 0.9975 bal.acc 0.952 | 65.3s
+[resnet50-k1] epoch 11/30 | train loss 0.0568 acc 0.979 | val loss 0.1918 AUC 0.9961 bal.acc 0.938 | 64.5s
+[resnet50-k1] epoch 12/30 | train loss 0.0274 acc 0.994 | val loss 0.2078 AUC 0.9961 bal.acc 0.942 | 65.9s
+[resnet50-k1] epoch 13/30 | train loss 0.0599 acc 0.976 | val loss 0.1832 AUC 0.9969 bal.acc 0.938 | 67.1s
+[resnet50-k1] epoch 14/30 | train loss 0.0503 acc 0.979 | val loss 0.1875 AUC 0.9971 bal.acc 0.915 | 66.9s
+[resnet50-k1] epoch 15/30 | train loss 0.0814 acc 0.975 | val loss 0.1324 AUC 0.9936 bal.acc 0.948 | 67.2s
+[resnet50-k1] epoch 16/30 | train loss 0.0532 acc 0.984 | val loss 0.1765 AUC 0.9965 bal.acc 0.938 | 67.2s
+[resnet50-k1] early stopping (en iyi epoch 8, AUC 0.9988)
+
+=== resnet50 | kat 3/5 | eğitim 660 doğrulama 180 | mps ===
+[Model] XAIGynModel (resnet50) — 23,512,130 eğitilebilir parametre
+[resnet50-k2] epoch 01/30 | train loss 0.4525 acc 0.759 | val loss 0.4536 AUC 0.9741 bal.acc 0.860  ✓ | 69.5s
+[resnet50-k2] epoch 02/30 | train loss 0.2212 acc 0.892 | val loss 0.1171 AUC 0.9921 bal.acc 0.933  ✓ | 74.5s
+[resnet50-k2] epoch 03/30 | train loss 0.1402 acc 0.944 | val loss 0.0716 AUC 0.9955 bal.acc 0.955  ✓ | 80.1s
+[resnet50-k2] epoch 04/30 | train loss 0.1302 acc 0.952 | val loss 0.1231 AUC 0.9945 bal.acc 0.962 | 76.6s
+[resnet50-k2] epoch 05/30 | train loss 0.1417 acc 0.945 | val loss 0.1129 AUC 0.9928 bal.acc 0.947 | 83.6s
+[resnet50-k2] epoch 06/30 | train loss 0.1056 acc 0.958 | val loss 0.0732 AUC 0.9958 bal.acc 0.959  ✓ | 78.4s
+[resnet50-k2] epoch 07/30 | train loss 0.1250 acc 0.939 | val loss 0.0974 AUC 0.9947 bal.acc 0.951 | 76.3s
+[resnet50-k2] epoch 08/30 | train loss 0.1192 acc 0.961 | val loss 0.0602 AUC 0.9982 bal.acc 0.959  ✓ | 70.4s
+[resnet50-k2] epoch 09/30 | train loss 0.1035 acc 0.962 | val loss 0.0614 AUC 0.9968 bal.acc 0.970 | 78.8s
+[resnet50-k2] epoch 10/30 | train loss 0.0883 acc 0.976 | val loss 0.0727 AUC 0.9968 bal.acc 0.963 | 80.5s
+[resnet50-k2] epoch 11/30 | train loss 0.0444 acc 0.986 | val loss 0.1090 AUC 0.9948 bal.acc 0.955 | 71.7s
+[resnet50-k2] epoch 12/30 | train loss 0.0749 acc 0.973 | val loss 0.0920 AUC 0.9965 bal.acc 0.970 | 78.9s
+[resnet50-k2] epoch 13/30 | train loss 0.0477 acc 0.983 | val loss 0.1091 AUC 0.9935 bal.acc 0.962 | 71.3s
+[resnet50-k2] epoch 14/30 | train loss 0.0554 acc 0.977 | val loss 0.0640 AUC 0.9968 bal.acc 0.978 | 74.6s
+[resnet50-k2] epoch 15/30 | train loss 0.0642 acc 0.977 | val loss 0.0608 AUC 0.9983 bal.acc 0.978  ✓ | 81.7s
+[resnet50-k2] epoch 16/30 | train loss 0.0584 acc 0.983 | val loss 0.0482 AUC 0.9987 bal.acc 0.978  ✓ | 77.7s
+[resnet50-k2] epoch 17/30 | train loss 0.0421 acc 0.982 | val loss 0.0704 AUC 0.9960 bal.acc 0.978 | 82.7s
+[resnet50-k2] epoch 18/30 | train loss 0.0430 acc 0.985 | val loss 0.0816 AUC 0.9963 bal.acc 0.966 | 79.2s
+[resnet50-k2] epoch 19/30 | train loss 0.0372 acc 0.986 | val loss 0.0763 AUC 0.9965 bal.acc 0.970 | 80.9s
+[resnet50-k2] epoch 20/30 | train loss 0.0285 acc 0.991 | val loss 0.0691 AUC 0.9978 bal.acc 0.978 | 74.2s
+[resnet50-k2] epoch 21/30 | train loss 0.0303 acc 0.989 | val loss 0.0654 AUC 0.9973 bal.acc 0.966 | 86.2s
+[resnet50-k2] epoch 22/30 | train loss 0.0394 acc 0.989 | val loss 0.0841 AUC 0.9972 bal.acc 0.970 | 80.8s
+[resnet50-k2] epoch 23/30 | train loss 0.0283 acc 0.989 | val loss 0.0797 AUC 0.9977 bal.acc 0.974 | 79.0s
+[resnet50-k2] epoch 24/30 | train loss 0.0197 acc 0.994 | val loss 0.0621 AUC 0.9980 bal.acc 0.970 | 83.1s
+[resnet50-k2] early stopping (en iyi epoch 16, AUC 0.9987)
+
+=== resnet50 | kat 4/5 | eğitim 667 doğrulama 173 | mps ===
+[Model] XAIGynModel (resnet50) — 23,512,130 eğitilebilir parametre
+[resnet50-k3] epoch 01/30 | train loss 0.4242 acc 0.778 | val loss 0.1227 AUC 0.9918 bal.acc 0.942  ✓ | 70.4s
+[resnet50-k3] epoch 02/30 | train loss 0.2060 acc 0.918 | val loss 0.1543 AUC 0.9904 bal.acc 0.923 | 65.3s
+[resnet50-k3] epoch 03/30 | train loss 0.1771 acc 0.936 | val loss 0.1839 AUC 0.9942 bal.acc 0.917  ✓ | 64.9s
+[resnet50-k3] epoch 04/30 | train loss 0.1657 acc 0.928 | val loss 0.1762 AUC 0.9901 bal.acc 0.927 | 65.1s
+[resnet50-k3] epoch 05/30 | train loss 0.1148 acc 0.957 | val loss 0.1001 AUC 0.9969 bal.acc 0.940  ✓ | 66.4s
+[resnet50-k3] epoch 06/30 | train loss 0.1173 acc 0.943 | val loss 0.1227 AUC 0.9963 bal.acc 0.944 | 69.3s
+[resnet50-k3] epoch 07/30 | train loss 0.0794 acc 0.970 | val loss 0.0820 AUC 0.9971 bal.acc 0.976  ✓ | 66.6s
+[resnet50-k3] epoch 08/30 | train loss 0.0730 acc 0.972 | val loss 0.3156 AUC 0.9899 bal.acc 0.891 | 66.3s
+[resnet50-k3] epoch 09/30 | train loss 0.0819 acc 0.967 | val loss 0.0550 AUC 0.9982 bal.acc 0.983  ✓ | 66.1s
+[resnet50-k3] epoch 10/30 | train loss 0.0778 acc 0.973 | val loss 0.0481 AUC 0.9986 bal.acc 0.979  ✓ | 65.9s
+[resnet50-k3] epoch 11/30 | train loss 0.0642 acc 0.979 | val loss 0.0977 AUC 0.9984 bal.acc 0.961 | 67.0s
+[resnet50-k3] epoch 12/30 | train loss 0.0561 acc 0.979 | val loss 0.0889 AUC 0.9981 bal.acc 0.947 | 65.5s
+[resnet50-k3] epoch 13/30 | train loss 0.0424 acc 0.981 | val loss 0.0874 AUC 0.9982 bal.acc 0.944 | 65.6s
+[resnet50-k3] epoch 14/30 | train loss 0.0235 acc 0.996 | val loss 0.0990 AUC 0.9992 bal.acc 0.947  ✓ | 69.7s
+[resnet50-k3] epoch 15/30 | train loss 0.0436 acc 0.988 | val loss 0.0678 AUC 0.9992 bal.acc 0.961  ✓ | 68.9s
+[resnet50-k3] epoch 16/30 | train loss 0.0643 acc 0.975 | val loss 0.1486 AUC 0.9957 bal.acc 0.940 | 67.2s
+[resnet50-k3] epoch 17/30 | train loss 0.0655 acc 0.973 | val loss 0.0449 AUC 0.9988 bal.acc 0.983 | 66.3s
+[resnet50-k3] epoch 18/30 | train loss 0.0298 acc 0.991 | val loss 0.0736 AUC 0.9981 bal.acc 0.974 | 66.7s
+[resnet50-k3] epoch 19/30 | train loss 0.0279 acc 0.988 | val loss 0.1020 AUC 0.9981 bal.acc 0.961 | 68.1s
+[resnet50-k3] epoch 20/30 | train loss 0.0264 acc 0.993 | val loss 0.0829 AUC 0.9969 bal.acc 0.957 | 64.6s
+[resnet50-k3] epoch 21/30 | train loss 0.0563 acc 0.984 | val loss 0.0548 AUC 0.9992 bal.acc 0.974  ✓ | 64.7s
+[resnet50-k3] epoch 22/30 | train loss 0.0616 acc 0.985 | val loss 0.0720 AUC 0.9977 bal.acc 0.970 | 41.8s
+[resnet50-k3] epoch 23/30 | train loss 0.0418 acc 0.982 | val loss 0.0473 AUC 0.9992 bal.acc 0.974  ✓ | 38.6s
+[resnet50-k3] epoch 24/30 | train loss 0.0157 acc 0.996 | val loss 0.0447 AUC 0.9996 bal.acc 0.974  ✓ | 38.3s
+[resnet50-k3] epoch 25/30 | train loss 0.0243 acc 0.996 | val loss 0.0553 AUC 0.9992 bal.acc 0.974 | 38.0s
+[resnet50-k3] epoch 26/30 | train loss 0.0467 acc 0.985 | val loss 0.0502 AUC 0.9986 bal.acc 0.974 | 38.2s
+[resnet50-k3] epoch 27/30 | train loss 0.0315 acc 0.985 | val loss 0.0499 AUC 0.9990 bal.acc 0.974 | 38.3s
+[resnet50-k3] epoch 28/30 | train loss 0.0183 acc 0.996 | val loss 0.0463 AUC 0.9992 bal.acc 0.974 | 38.1s
+[resnet50-k3] epoch 29/30 | train loss 0.0187 acc 0.994 | val loss 0.0513 AUC 0.9988 bal.acc 0.974 | 38.2s
+[resnet50-k3] epoch 30/30 | train loss 0.0293 acc 0.993 | val loss 0.0471 AUC 0.9992 bal.acc 0.974 | 38.0s
+
+=== resnet50 | kat 5/5 | eğitim 683 doğrulama 157 | mps ===
+[Model] XAIGynModel (resnet50) — 23,512,130 eğitilebilir parametre
+[resnet50-k4] epoch 01/30 | train loss 0.3953 acc 0.783 | val loss 0.2257 AUC 0.9835 bal.acc 0.924  ✓ | 39.9s
+[resnet50-k4] epoch 02/30 | train loss 0.2266 acc 0.889 | val loss 0.0817 AUC 0.9976 bal.acc 0.953  ✓ | 38.7s
+[resnet50-k4] epoch 03/30 | train loss 0.2314 acc 0.924 | val loss 0.1215 AUC 0.9928 bal.acc 0.953 | 38.7s
+[resnet50-k4] epoch 04/30 | train loss 0.1789 acc 0.925 | val loss 0.0826 AUC 0.9984 bal.acc 0.978  ✓ | 38.9s
+[resnet50-k4] epoch 05/30 | train loss 0.1420 acc 0.949 | val loss 0.0878 AUC 0.9986 bal.acc 0.969  ✓ | 38.7s
+[resnet50-k4] epoch 06/30 | train loss 0.1311 acc 0.960 | val loss 0.1365 AUC 0.9907 bal.acc 0.973 | 38.7s
+[resnet50-k4] epoch 07/30 | train loss 0.0940 acc 0.952 | val loss 0.0981 AUC 0.9958 bal.acc 0.953 | 38.8s
+[resnet50-k4] epoch 08/30 | train loss 0.0792 acc 0.971 | val loss 0.0428 AUC 0.9986 bal.acc 0.982  ✓ | 38.8s
+[resnet50-k4] epoch 09/30 | train loss 0.0674 acc 0.977 | val loss 0.0336 AUC 0.9996 bal.acc 0.996  ✓ | 38.6s
+[resnet50-k4] epoch 10/30 | train loss 0.0641 acc 0.975 | val loss 0.0551 AUC 0.9996 bal.acc 0.989 | 38.7s
+[resnet50-k4] epoch 11/30 | train loss 0.0883 acc 0.974 | val loss 0.0712 AUC 0.9958 bal.acc 0.960 | 38.9s
+[resnet50-k4] epoch 12/30 | train loss 0.1264 acc 0.949 | val loss 0.0914 AUC 0.9936 bal.acc 0.967 | 38.7s
+[resnet50-k4] epoch 13/30 | train loss 0.0992 acc 0.962 | val loss 0.0517 AUC 0.9998 bal.acc 0.989  ✓ | 38.7s
+[resnet50-k4] epoch 14/30 | train loss 0.0759 acc 0.972 | val loss 0.0515 AUC 0.9978 bal.acc 0.982 | 38.7s
+[resnet50-k4] epoch 15/30 | train loss 0.0546 acc 0.971 | val loss 0.0569 AUC 0.9986 bal.acc 0.984 | 38.9s
+[resnet50-k4] epoch 16/30 | train loss 0.0424 acc 0.980 | val loss 0.0498 AUC 0.9986 bal.acc 0.991 | 38.8s
+[resnet50-k4] epoch 17/30 | train loss 0.0786 acc 0.975 | val loss 0.0455 AUC 0.9986 bal.acc 0.984 | 38.7s
+[resnet50-k4] epoch 18/30 | train loss 0.0653 acc 0.974 | val loss 0.0462 AUC 0.9990 bal.acc 0.968 | 38.7s
+[resnet50-k4] epoch 19/30 | train loss 0.0492 acc 0.981 | val loss 0.0522 AUC 0.9970 bal.acc 0.987 | 38.8s
+[resnet50-k4] epoch 20/30 | train loss 0.0276 acc 0.988 | val loss 0.0807 AUC 0.9974 bal.acc 0.961 | 39.2s
+[resnet50-k4] epoch 21/30 | train loss 0.0440 acc 0.991 | val loss 0.0729 AUC 0.9984 bal.acc 0.973 | 38.8s
+[resnet50-k4] early stopping (en iyi epoch 13, AUC 0.9998)
+
+[resnet50] ÇAPRAZ DOĞRULAMA ÖZETİ (ortalama ± std):
+  accuracy          : 0.9835 ± 0.0094
+  balanced_accuracy : 0.9728 ± 0.0238
+  auc_roc           : 0.9992 ± 0.0005
+  f1_malign         : 0.9893 ± 0.0059
+  f1_macro          : 0.9767 ± 0.0147
+  sensitivity       : 0.9923 ± 0.0107
+  specificity       : 0.9534 ± 0.0529
+  en iyi epoch'lar: [8, 8, 16, 24, 13] -> final eğitim 13 epoch
+
+=== resnet50 | SON MODEL | 840 görüntü, 13 epoch | mps ===
+[Model] XAIGynModel (resnet50) — 23,512,130 eğitilebilir parametre
+[resnet50-final] epoch 01/13 | train loss 0.4010 acc 0.788 | 51.3s
+[resnet50-final] epoch 02/13 | train loss 0.2172 acc 0.908 | 44.5s
+[resnet50-final] epoch 03/13 | train loss 0.1437 acc 0.939 | 44.6s
+[resnet50-final] epoch 04/13 | train loss 0.1252 acc 0.950 | 44.6s
+[resnet50-final] epoch 05/13 | train loss 0.1192 acc 0.950 | 44.9s
+[resnet50-final] epoch 06/13 | train loss 0.0922 acc 0.969 | 44.6s
+[resnet50-final] epoch 07/13 | train loss 0.0750 acc 0.970 | 44.6s
+[resnet50-final] epoch 08/13 | train loss 0.1111 acc 0.963 | 45.8s
+[resnet50-final] epoch 09/13 | train loss 0.0878 acc 0.960 | 44.6s
+[resnet50-final] epoch 10/13 | train loss 0.0905 acc 0.964 | 44.6s
+[resnet50-final] epoch 11/13 | train loss 0.1060 acc 0.968 | 44.6s
+[resnet50-final] epoch 12/13 | train loss 0.0562 acc 0.979 | 44.7s
+[resnet50-final] epoch 13/13 | train loss 0.0561 acc 0.981 | 44.6s
+
+============================================================
+  resnet50 TEST (eşik 0.5)
+============================================================
+  accuracy          : 0.9774
+  balanced_accuracy : 0.9786
+  auc_roc           : 0.9962
+  f1_malign         : 0.9851
+  f1_macro          : 0.9692
+  sensitivity       : 0.9763
+  specificity       : 0.9808
+  Karmaşıklık matrisi [[TN, FP], [FN, TP]]: [[51, 1], [4, 165]]
+============================================================
+[Model] Checkpoint kaydedildi → models/checkpoints/resnet50_best.pth (epoch=13, val_acc=0.9835)
+EGITIM BITTI (cikis 0)

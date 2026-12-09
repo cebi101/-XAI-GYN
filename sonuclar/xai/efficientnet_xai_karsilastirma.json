@@ -1,0 +1,89 @@
+{
+  "model": "efficientnet",
+  "n_goruntu": 221,
+  "lime_ornek": 500,
+  "shap_ornek": 50,
+  "yontemler": {
+    "Grad-CAM": {
+      "silme_auc_ort": 0.6279456379456757,
+      "ekleme_auc_ort": 0.8709704294733333,
+      "cekirdek_odagi_ort": 0.6102803810433735,
+      "kaldirac_ortanca": 4.2413448571444174,
+      "sure_s_ort": 0.3124743683845209
+    },
+    "LIME": {
+      "silme_auc_ort": 0.6240649437068274,
+      "ekleme_auc_ort": 0.8955917150726146,
+      "cekirdek_odagi_ort": 0.3886767080496816,
+      "kaldirac_ortanca": 2.460978647505359,
+      "sure_s_ort": 13.716118783432973
+    },
+    "SHAP": {
+      "silme_auc_ort": 0.675580289231706,
+      "ekleme_auc_ort": 0.8427598481129737,
+      "cekirdek_odagi_ort": 0.5003629467852383,
+      "kaldirac_ortanca": 3.2441485373015087,
+      "sure_s_ort": 5.479987810100366
+    },
+    "Rastgele": {
+      "silme_auc_ort": 0.8072363041105314,
+      "ekleme_auc_ort": 0.7947853364016675,
+      "cekirdek_odagi_ort": 0.1750173789228475,
+      "kaldirac_ortanca": 0.9137738884102442,
+      "sure_s_ort": 0.0
+    }
+  },
+  "uyum": {
+    "Grad-CAM – LIME": {
+      "spearman_ort": 0.41799205352229374,
+      "iou_ort": 0.3248766431436292
+    },
+    "Grad-CAM – SHAP": {
+      "spearman_ort": 0.5158370400945099,
+      "iou_ort": 0.36098233982328704
+    },
+    "LIME – SHAP": {
+      "spearman_ort": 0.24725719224868498,
+      "iou_ort": 0.23749297667530225
+    }
+  },
+  "karsi_olgusal": {
+    "bulanıklık artışı": {
+      "karar_degisen_oran": 0.248868778280543,
+      "kucuk_degisimle_oran_(<=%20)": 0.049773755656108594,
+      "benign_tahminlerde_degisen": 0.28,
+      "malign_tahminlerde_degisen": 0.23976608187134502,
+      "ortanca_degisim_seviyesi": 0.4
+    },
+    "parlaklık artışı": {
+      "karar_degisen_oran": 0.37104072398190047,
+      "kucuk_degisimle_oran_(<=%20)": 0.013574660633484163,
+      "benign_tahminlerde_degisen": 0.1,
+      "malign_tahminlerde_degisen": 0.4502923976608187,
+      "ortanca_degisim_seviyesi": 0.9
+    },
+    "parlaklık azalışı": {
+      "karar_degisen_oran": 0.2669683257918552,
+      "kucuk_degisimle_oran_(<=%20)": 0.00904977375565611,
+      "benign_tahminlerde_degisen": 0.34,
+      "malign_tahminlerde_degisen": 0.24561403508771928,
+      "ortanca_degisim_seviyesi": 0.8
+    },
+    "kontrast azalışı": {
+      "karar_degisen_oran": 0.7828054298642534,
+      "kucuk_degisimle_oran_(<=%20)": 0.013574660633484163,
+      "benign_tahminlerde_degisen": 0.04,
+      "malign_tahminlerde_degisen": 1.0,
+      "ortanca_degisim_seviyesi": 0.9
+    },
+    "kontrast artışı": {
+      "karar_degisen_oran": 0.049773755656108594,
+      "kucuk_degisimle_oran_(<=%20)": 0.0,
+      "benign_tahminlerde_degisen": 0.08,
+      "malign_tahminlerde_degisen": 0.04093567251461988,
+      "ortanca_degisim_seviyesi": 0.6
+    }
+  },
+  "karsi_olgusal_ortalama_dayaniklilik": 0.6561085972850679,
+  "toplam_sure_dk": 90.0350835164388
+}

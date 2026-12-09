@@ -1,0 +1,46 @@
+[Model] Checkpoint yüklendi ← models/checkpoints/efficientnet_best.pth (efficientnet, epoch=4)
+[XAI] 10/221 görüntü | geçen süre 6.6 dk
+[XAI] 20/221 görüntü | geçen süre 12.2 dk
+[XAI] 30/221 görüntü | geçen süre 16.1 dk
+[XAI] 40/221 görüntü | geçen süre 20.1 dk
+[XAI] 50/221 görüntü | geçen süre 24.1 dk
+[XAI] 60/221 görüntü | geçen süre 27.9 dk
+[XAI] 70/221 görüntü | geçen süre 31.9 dk
+[XAI] 80/221 görüntü | geçen süre 35.9 dk
+[XAI] 90/221 görüntü | geçen süre 39.9 dk
+[XAI] 100/221 görüntü | geçen süre 43.7 dk
+[XAI] 110/221 görüntü | geçen süre 47.3 dk
+[XAI] 120/221 görüntü | geçen süre 50.8 dk
+[XAI] 130/221 görüntü | geçen süre 55.1 dk
+[XAI] 140/221 görüntü | geçen süre 58.7 dk
+[XAI] 150/221 görüntü | geçen süre 62.3 dk
+[XAI] 160/221 görüntü | geçen süre 66.2 dk
+[XAI] 170/221 görüntü | geçen süre 69.8 dk
+[XAI] 180/221 görüntü | geçen süre 73.8 dk
+[XAI] 190/221 görüntü | geçen süre 77.8 dk
+[XAI] 200/221 görüntü | geçen süre 81.6 dk
+[XAI] 210/221 görüntü | geçen süre 85.7 dk
+[XAI] 220/221 görüntü | geçen süre 89.6 dk
+[XAI] 221/221 görüntü | geçen süre 90.0 dk
+# XAI karşılaştırması — efficientnet (221 test görüntüsü)
+| Yöntem | Silme AUC ↓ | Ekleme AUC ↑ | Çekirdek odağı | Kaldıraç (ortanca) | Süre (s/görüntü) |
+|---|---|---|---|---|---|
+| Grad-CAM | 0.628 | 0.871 | %61.0 | 4.24 | 0.31 |
+| LIME | 0.624 | 0.896 | %38.9 | 2.46 | 13.72 |
+| SHAP | 0.676 | 0.843 | %50.0 | 3.24 | 5.48 |
+| Rastgele | 0.807 | 0.795 | %17.5 | 0.91 | 0.00 |
+| Yöntem çifti | Spearman (ort.) | En yoğun %20 IoU (ort.) |
+|---|---|---|
+| Grad-CAM – LIME | 0.418 | 0.325 |
+| Grad-CAM – SHAP | 0.516 | 0.361 |
+| LIME – SHAP | 0.247 | 0.237 |
+## Karşı-olgusal analiz (test seti)
+| Değişiklik | Kararı değişen görüntü | Küçük değişiklikle (≤%20) | Ortanca değişim şiddeti |
+|---|---|---|---|
+| bulanıklık artışı | %24.9 | %5.0 | %40 |
+| parlaklık artışı | %37.1 | %1.4 | %90 |
+| parlaklık azalışı | %26.7 | %0.9 | %80 |
+| kontrast azalışı | %78.3 | %1.4 | %90 |
+| kontrast artışı | %5.0 | %0.0 | %60 |
+Ortalama dayanıklılık (karar değişmeyen değişiklik türü oranı): %65.6
+XAI BITTI (cikis 0)

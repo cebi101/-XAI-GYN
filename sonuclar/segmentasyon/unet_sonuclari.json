@@ -1,0 +1,17 @@
+{
+  "not": "Dice, uzman maskesine değil otomatik (sözde) maskelere göredir.",
+  "epochs": 40,
+  "base_channels": 32,
+  "input_size": 128,
+  "en_iyi_val_dice_cekirdek": 0.8266646272566294,
+  "test_dice": {
+    "cekirdek": 0.8847924462008424,
+    "hucre": 0.940562804079386
+  },
+  "test_nc_orani_auc_unet": 0.8949704142011834,
+  "test_nc_orani_auc_sozde_maske": 0.8891670459717798,
+  "test_nc_orani_ortanca": {
+    "benign": 0.10691434733490808,
+    "malign": 0.3913917940466613
+  }
+}

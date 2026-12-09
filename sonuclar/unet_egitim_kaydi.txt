@@ -1,0 +1,43 @@
+[U-Net] maskeler üretiliyor... (eğitim 678, doğrulama 162, test 221)
+[U-Net] epoch 01/40 | loss 1.0875 | val Dice çekirdek 0.7150 hücre 0.8714  ✓ | 31.3s
+[U-Net] epoch 02/40 | loss 0.7996 | val Dice çekirdek 0.5053 hücre 0.8884 | 30.4s
+[U-Net] epoch 03/40 | loss 0.7172 | val Dice çekirdek 0.8068 hücre 0.9083  ✓ | 30.1s
+[U-Net] epoch 04/40 | loss 0.6586 | val Dice çekirdek 0.7625 hücre 0.8948 | 31.4s
+[U-Net] epoch 05/40 | loss 0.6049 | val Dice çekirdek 0.8005 hücre 0.9094 | 32.6s
+[U-Net] epoch 06/40 | loss 0.5784 | val Dice çekirdek 0.7828 hücre 0.9130 | 31.6s
+[U-Net] epoch 07/40 | loss 0.5941 | val Dice çekirdek 0.8043 hücre 0.8998 | 29.7s
+[U-Net] epoch 08/40 | loss 0.5742 | val Dice çekirdek 0.7988 hücre 0.9113 | 29.9s
+[U-Net] epoch 09/40 | loss 0.5823 | val Dice çekirdek 0.8069 hücre 0.9094  ✓ | 31.8s
+[U-Net] epoch 10/40 | loss 0.5580 | val Dice çekirdek 0.7914 hücre 0.9066 | 33.2s
+[U-Net] epoch 11/40 | loss 0.5534 | val Dice çekirdek 0.7861 hücre 0.9017 | 44.4s
+[U-Net] epoch 12/40 | loss 0.5131 | val Dice çekirdek 0.8057 hücre 0.9206 | 30.6s
+[U-Net] epoch 13/40 | loss 0.5158 | val Dice çekirdek 0.7920 hücre 0.9181 | 29.3s
+[U-Net] epoch 14/40 | loss 0.5227 | val Dice çekirdek 0.8045 hücre 0.9230 | 30.2s
+[U-Net] epoch 15/40 | loss 0.4985 | val Dice çekirdek 0.8056 hücre 0.9203 | 30.1s
+[U-Net] epoch 16/40 | loss 0.5100 | val Dice çekirdek 0.8104 hücre 0.9234  ✓ | 30.0s
+[U-Net] epoch 17/40 | loss 0.5017 | val Dice çekirdek 0.8081 hücre 0.9265 | 30.0s
+[U-Net] epoch 18/40 | loss 0.4789 | val Dice çekirdek 0.8086 hücre 0.9261 | 28.6s
+[U-Net] epoch 19/40 | loss 0.4782 | val Dice çekirdek 0.7995 hücre 0.9191 | 30.3s
+[U-Net] epoch 20/40 | loss 0.4775 | val Dice çekirdek 0.8081 hücre 0.9274 | 33.0s
+[U-Net] epoch 21/40 | loss 0.4608 | val Dice çekirdek 0.8103 hücre 0.9261 | 33.2s
+[U-Net] epoch 22/40 | loss 0.4526 | val Dice çekirdek 0.8123 hücre 0.9243  ✓ | 33.3s
+[U-Net] epoch 23/40 | loss 0.4511 | val Dice çekirdek 0.8130 hücre 0.9301  ✓ | 32.7s
+[U-Net] epoch 24/40 | loss 0.4529 | val Dice çekirdek 0.8072 hücre 0.9164 | 32.9s
+[U-Net] epoch 25/40 | loss 0.4564 | val Dice çekirdek 0.8055 hücre 0.9269 | 33.4s
+[U-Net] epoch 26/40 | loss 0.4539 | val Dice çekirdek 0.8210 hücre 0.9302  ✓ | 30.7s
+[U-Net] epoch 27/40 | loss 0.4372 | val Dice çekirdek 0.8190 hücre 0.9298 | 30.3s
+[U-Net] epoch 28/40 | loss 0.4380 | val Dice çekirdek 0.8167 hücre 0.9319 | 30.2s
+[U-Net] epoch 29/40 | loss 0.4265 | val Dice çekirdek 0.8227 hücre 0.9302  ✓ | 30.6s
+[U-Net] epoch 30/40 | loss 0.4216 | val Dice çekirdek 0.8199 hücre 0.9349 | 33.2s
+[U-Net] epoch 31/40 | loss 0.3967 | val Dice çekirdek 0.8263 hücre 0.9323  ✓ | 33.2s
+[U-Net] epoch 32/40 | loss 0.4154 | val Dice çekirdek 0.8258 hücre 0.9360 | 29.8s
+[U-Net] epoch 33/40 | loss 0.3972 | val Dice çekirdek 0.8241 hücre 0.9342 | 26.7s
+[U-Net] epoch 34/40 | loss 0.3990 | val Dice çekirdek 0.8201 hücre 0.9356 | 27.6s
+[U-Net] epoch 35/40 | loss 0.3928 | val Dice çekirdek 0.8267 hücre 0.9353  ✓ | 30.6s
+[U-Net] epoch 36/40 | loss 0.3915 | val Dice çekirdek 0.8243 hücre 0.9363 | 30.2s
+[U-Net] epoch 37/40 | loss 0.3960 | val Dice çekirdek 0.8246 hücre 0.9361 | 30.1s
+[U-Net] epoch 38/40 | loss 0.3906 | val Dice çekirdek 0.8195 hücre 0.9363 | 29.8s
+[U-Net] epoch 39/40 | loss 0.3732 | val Dice çekirdek 0.8252 hücre 0.9365 | 30.0s
+[U-Net] epoch 40/40 | loss 0.3828 | val Dice çekirdek 0.8224 hücre 0.9366 | 30.0s
+[U-Net] TEST Dice çekirdek 0.8848 hücre 0.9406 | N/C AUC 0.895 -> models/checkpoints/unet_best.pth
+UNET BITTI (cikis 0)

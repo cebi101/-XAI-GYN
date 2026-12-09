@@ -1,0 +1,285 @@
+{
+  "veri": {
+    "toplam": 1061,
+    "sinif": {
+      "benign": 256,
+      "malign": 805
+    },
+    "bolme": {
+      "test": {
+        "benign": 52,
+        "malign": 169
+      },
+      "trainval": {
+        "benign": 204,
+        "malign": 636
+      }
+    }
+  },
+  "capraz_dogrulama": {
+    "efficientnet": {
+      "mean": {
+        "accuracy": 0.9737692034570525,
+        "balanced_accuracy": 0.9778819120600207,
+        "auc_roc": 0.9977715889093683,
+        "f1_malign": 0.9824576649897105,
+        "f1_macro": 0.9650872250676455,
+        "sensitivity": 0.9702601386163561,
+        "specificity": 0.9855036855036856
+      },
+      "std": {
+        "accuracy": 0.016061529006946303,
+        "balanced_accuracy": 0.013530171733589832,
+        "auc_roc": 0.00286456318093776,
+        "f1_malign": 0.01051690646697695,
+        "f1_macro": 0.02220086905225126,
+        "sensitivity": 0.018836402650418582,
+        "specificity": 0.013349179481142536
+      }
+    },
+    "resnet50": {
+      "mean": {
+        "accuracy": 0.9835480147220632,
+        "balanced_accuracy": 0.9728190991313704,
+        "auc_roc": 0.9992459031715508,
+        "f1_malign": 0.9892734065142939,
+        "f1_macro": 0.9767128016300969,
+        "sensitivity": 0.9922824501701507,
+        "specificity": 0.9533557480925902
+      },
+      "std": {
+        "accuracy": 0.009392737387450181,
+        "balanced_accuracy": 0.023784303037347243,
+        "auc_roc": 0.0005085419425029621,
+        "f1_malign": 0.005869021938843615,
+        "f1_macro": 0.014682919945953261,
+        "sensitivity": 0.01074702517870322,
+        "specificity": 0.052882451062981325
+      }
+    }
+  },
+  "test": {
+    "efficientnet": {
+      "esik_0.5": {
+        "accuracy": 0.9819004524886877,
+        "balanced_accuracy": 0.9681952662721893,
+        "auc_roc": 0.996358670914884,
+        "f1_malign": 0.9882352941176471,
+        "sensitivity": 0.9940828402366864,
+        "specificity": 0.9423076923076923
+      },
+      "ci95": {
+        "accuracy": [
+          0.9638009049773756,
+          0.995475113122172
+        ],
+        "auc_roc": [
+          0.9906891262957479,
+          1.0
+        ],
+        "f1_malign": [
+          0.9748414460123672,
+          0.9971509971509972
+        ],
+        "sensitivity": [
+          0.9815922517609634,
+          1.0
+        ],
+        "specificity": [
+          0.8678930817610063,
+          1.0
+        ]
+      }
+    },
+    "resnet50": {
+      "esik_0.5": {
+        "accuracy": 0.9773755656108597,
+        "balanced_accuracy": 0.9785502958579881,
+        "auc_roc": 0.9962448793809741,
+        "f1_malign": 0.9850746268656716,
+        "sensitivity": 0.9763313609467456,
+        "specificity": 0.9807692307692307
+      },
+      "ci95": {
+        "accuracy": [
+          0.9547511312217195,
+          0.995475113122172
+        ],
+        "auc_roc": [
+          0.9902685927424141,
+          1.0
+        ],
+        "f1_malign": [
+          0.9710973365797446,
+          0.9970153682625448
+        ],
+        "sensitivity": [
+          0.9517925359976491,
+          0.9944444444444445
+        ],
+        "specificity": [
+          0.9343610283159464,
+          1.0
+        ]
+      }
+    }
+  },
+  "model_karsilastirma": {
+    "n": 221,
+    "yalniz_efficientnet_dogru": 4,
+    "yalniz_resnet50_dogru": 3,
+    "mcnemar_p": 1.0,
+    "auc_farki_efficientnet_eksi_resnet50": 0.0001137915339098905,
+    "auc_farki_ci95": [
+      -0.004065827014665199,
+      0.004221953361104315
+    ]
+  },
+  "kirpma_boyutu_analizi": {
+    "ortanca_kenar_px": {
+      "benign": 192.05955532984962,
+      "malign": 107.66615066955816
+    },
+    "ortanca_kenar_px_alt_sinif": {
+      "AIS": 80.94442537939224,
+      "CIS": 75.67694497005016,
+      "CYL": 133.0332779157934,
+      "DM_LET": 121.12803143781376,
+      "DM_MOD": 102.92230079045066,
+      "DM_SVAER": 90.44888059008801,
+      "INTER": 354.56333776664053,
+      "LET": 208.08783008590743,
+      "META_": 191.32919366164415,
+      "MOD": 173.88452414663703,
+      "PARA": 134.67957768097614,
+      "SUPER": 341.5022909112664,
+      "SVAR": 139.6520673895053
+    },
+    "tum_test": {
+      "n": 221,
+      "yalniz_boyut_auc": 0.8280609922621757,
+      "efficientnet_auc": 0.996358670914884,
+      "resnet50_auc": 0.9962448793809741
+    },
+    "benzer_boyutlu_alt_kume": {
+      "alan_araligi_px": [
+        14503.400000000001,
+        42646.600000000006
+      ],
+      "n": 79,
+      "benign": 21,
+      "malign": 58,
+      "yalniz_boyut_auc": 0.560344827586207,
+      "efficientnet_auc": 0.9868637110016419,
+      "efficientnet_dogruluk": 0.9620253164556962,
+      "resnet50_auc": 0.9893267651888342,
+      "resnet50_dogruluk": 0.9493670886075949
+    }
+  },
+  "unet": {
+    "not": "Dice, uzman maskesine değil otomatik (sözde) maskelere göredir.",
+    "epochs": 40,
+    "base_channels": 32,
+    "input_size": 128,
+    "en_iyi_val_dice_cekirdek": 0.8266646272566294,
+    "test_dice": {
+      "cekirdek": 0.8847924462008424,
+      "hucre": 0.940562804079386
+    },
+    "test_nc_orani_auc_unet": 0.8949704142011834,
+    "test_nc_orani_auc_sozde_maske": 0.8891670459717798,
+    "test_nc_orani_ortanca": {
+      "benign": 0.10691434733490808,
+      "malign": 0.3913917940466613
+    }
+  },
+  "xai": {
+    "model": "efficientnet",
+    "n_goruntu": 221,
+    "lime_ornek": 500,
+    "shap_ornek": 50,
+    "yontemler": {
+      "Grad-CAM": {
+        "silme_auc_ort": 0.6279456379456757,
+        "ekleme_auc_ort": 0.8709704294733333,
+        "cekirdek_odagi_ort": 0.6102803810433735,
+        "kaldirac_ortanca": 4.2413448571444174,
+        "sure_s_ort": 0.3124743683845209
+      },
+      "LIME": {
+        "silme_auc_ort": 0.6240649437068274,
+        "ekleme_auc_ort": 0.8955917150726146,
+        "cekirdek_odagi_ort": 0.3886767080496816,
+        "kaldirac_ortanca": 2.460978647505359,
+        "sure_s_ort": 13.716118783432973
+      },
+      "SHAP": {
+        "silme_auc_ort": 0.675580289231706,
+        "ekleme_auc_ort": 0.8427598481129737,
+        "cekirdek_odagi_ort": 0.5003629467852383,
+        "kaldirac_ortanca": 3.2441485373015087,
+        "sure_s_ort": 5.479987810100366
+      },
+      "Rastgele": {
+        "silme_auc_ort": 0.8072363041105314,
+        "ekleme_auc_ort": 0.7947853364016675,
+        "cekirdek_odagi_ort": 0.1750173789228475,
+        "kaldirac_ortanca": 0.9137738884102442,
+        "sure_s_ort": 0.0
+      }
+    },
+    "uyum": {
+      "Grad-CAM – LIME": {
+        "spearman_ort": 0.41799205352229374,
+        "iou_ort": 0.3248766431436292
+      },
+      "Grad-CAM – SHAP": {
+        "spearman_ort": 0.5158370400945099,
+        "iou_ort": 0.36098233982328704
+      },
+      "LIME – SHAP": {
+        "spearman_ort": 0.24725719224868498,
+        "iou_ort": 0.23749297667530225
+      }
+    },
+    "karsi_olgusal": {
+      "bulanıklık artışı": {
+        "karar_degisen_oran": 0.248868778280543,
+        "kucuk_degisimle_oran_(<=%20)": 0.049773755656108594,
+        "benign_tahminlerde_degisen": 0.28,
+        "malign_tahminlerde_degisen": 0.23976608187134502,
+        "ortanca_degisim_seviyesi": 0.4
+      },
+      "parlaklık artışı": {
+        "karar_degisen_oran": 0.37104072398190047,
+        "kucuk_degisimle_oran_(<=%20)": 0.013574660633484163,
+        "benign_tahminlerde_degisen": 0.1,
+        "malign_tahminlerde_degisen": 0.4502923976608187,
+        "ortanca_degisim_seviyesi": 0.9
+      },
+      "parlaklık azalışı": {
+        "karar_degisen_oran": 0.2669683257918552,
+        "kucuk_degisimle_oran_(<=%20)": 0.00904977375565611,
+        "benign_tahminlerde_degisen": 0.34,
+        "malign_tahminlerde_degisen": 0.24561403508771928,
+        "ortanca_degisim_seviyesi": 0.8
+      },
+      "kontrast azalışı": {
+        "karar_degisen_oran": 0.7828054298642534,
+        "kucuk_degisimle_oran_(<=%20)": 0.013574660633484163,
+        "benign_tahminlerde_degisen": 0.04,
+        "malign_tahminlerde_degisen": 1.0,
+        "ortanca_degisim_seviyesi": 0.9
+      },
+      "kontrast artışı": {
+        "karar_degisen_oran": 0.049773755656108594,
+        "kucuk_degisimle_oran_(<=%20)": 0.0,
+        "benign_tahminlerde_degisen": 0.08,
+        "malign_tahminlerde_degisen": 0.04093567251461988,
+        "ortanca_degisim_seviyesi": 0.6
+      }
+    },
+    "karsi_olgusal_ortalama_dayaniklilik": 0.6561085972850679,
+    "toplam_sure_dk": 90.0350835164388
+  }
+}

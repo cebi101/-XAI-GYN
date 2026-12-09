@@ -115,7 +115,7 @@ def plot_cv_bars(cvs: dict, path: Path):
     ax.set_xticks(x, [t for _, t in KEYS])
     ax.set_ylim(min(0.8, min(cv["mean"][k] for cv in cvs.values() for k in keys) - 0.05), 1.005)
     ax.set_title("5 katlı çapraz doğrulama (ortalama ± std)")
-    ax.legend(loc="lower right")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=len(cvs), frameon=False)
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     fig.savefig(path, dpi=140, bbox_inches="tight")

@@ -1,0 +1,182 @@
+{
+  "model_type": "resnet50",
+  "use_clahe": true,
+  "learning_rate": 0.0001,
+  "folds": [
+    {
+      "n": 162,
+      "threshold": 0.5,
+      "accuracy": 0.9876543209876543,
+      "balanced_accuracy": 0.9917355371900827,
+      "auc_roc": 0.9993952832090305,
+      "f1_malign": 0.9916666666666667,
+      "f1_macro": 0.9839285714285715,
+      "f1_weighted": 0.9877498530276309,
+      "sensitivity": 0.9834710743801653,
+      "specificity": 1.0,
+      "precision_malign": 1.0,
+      "confusion_matrix": [
+        [
+          41,
+          0
+        ],
+        [
+          2,
+          119
+        ]
+      ],
+      "fold": 0,
+      "best_epoch": 8
+    },
+    {
+      "n": 168,
+      "threshold": 0.5,
+      "accuracy": 0.9702380952380952,
+      "balanced_accuracy": 0.9324324324324325,
+      "auc_roc": 0.9987621208995254,
+      "f1_malign": 0.9812734082397003,
+      "f1_macro": 0.9544048200618791,
+      "f1_weighted": 0.9694384348756602,
+      "sensitivity": 1.0,
+      "specificity": 0.8648648648648649,
+      "precision_malign": 0.9632352941176471,
+      "confusion_matrix": [
+        [
+          32,
+          5
+        ],
+        [
+          0,
+          131
+        ]
+      ],
+      "fold": 1,
+      "best_epoch": 8
+    },
+    {
+      "n": 180,
+      "threshold": 0.5,
+      "accuracy": 0.9777777777777777,
+      "balanced_accuracy": 0.9776069518716577,
+      "auc_roc": 0.9986631016042781,
+      "f1_malign": 0.9851851851851852,
+      "f1_macro": 0.9703703703703703,
+      "f1_weighted": 0.9779423868312757,
+      "sensitivity": 0.9779411764705882,
+      "specificity": 0.9772727272727273,
+      "precision_malign": 0.9925373134328358,
+      "confusion_matrix": [
+        [
+          43,
+          1
+        ],
+        [
+          3,
+          133
+        ]
+      ],
+      "fold": 2,
+      "best_epoch": 16
+    },
+    {
+      "n": 173,
+      "threshold": 0.5,
+      "accuracy": 0.9884393063583815,
+      "balanced_accuracy": 0.9736842105263157,
+      "auc_roc": 0.9996101364522417,
+      "f1_malign": 0.9926470588235294,
+      "f1_macro": 0.9828100158982512,
+      "f1_weighted": 0.9883255833187828,
+      "sensitivity": 1.0,
+      "specificity": 0.9473684210526315,
+      "precision_malign": 0.9854014598540146,
+      "confusion_matrix": [
+        [
+          36,
+          2
+        ],
+        [
+          0,
+          135
+        ]
+      ],
+      "fold": 3,
+      "best_epoch": 24
+    },
+    {
+      "n": 157,
+      "threshold": 0.5,
+      "accuracy": 0.9936305732484076,
+      "balanced_accuracy": 0.9886363636363636,
+      "auc_roc": 0.9997988736926791,
+      "f1_malign": 0.9955947136563876,
+      "f1_macro": 0.9920502303914123,
+      "f1_weighted": 0.9936079969218791,
+      "sensitivity": 1.0,
+      "specificity": 0.9772727272727273,
+      "precision_malign": 0.9912280701754386,
+      "confusion_matrix": [
+        [
+          43,
+          1
+        ],
+        [
+          0,
+          113
+        ]
+      ],
+      "fold": 4,
+      "best_epoch": 13
+    }
+  ],
+  "mean": {
+    "accuracy": 0.9835480147220632,
+    "balanced_accuracy": 0.9728190991313704,
+    "auc_roc": 0.9992459031715508,
+    "f1_malign": 0.9892734065142939,
+    "f1_macro": 0.9767128016300969,
+    "sensitivity": 0.9922824501701507,
+    "specificity": 0.9533557480925902
+  },
+  "std": {
+    "accuracy": 0.009392737387450181,
+    "balanced_accuracy": 0.023784303037347243,
+    "auc_roc": 0.0005085419425029621,
+    "f1_malign": 0.005869021938843615,
+    "f1_macro": 0.014682919945953261,
+    "sensitivity": 0.01074702517870322,
+    "specificity": 0.052882451062981325
+  },
+  "best_epochs": [
+    8,
+    8,
+    16,
+    24,
+    13
+  ],
+  "final_epochs": 13,
+  "oof_youden_threshold": 0.7377321720123291,
+  "oof_metrics_at_0.5": {
+    "n": 840,
+    "threshold": 0.5,
+    "accuracy": 0.9833333333333333,
+    "balanced_accuracy": 0.9740103588605253,
+    "auc_roc": 0.9981887409051671,
+    "f1_malign": 0.9890282131661442,
+    "f1_macro": 0.9771873739098047,
+    "f1_weighted": 0.9832769483844936,
+    "sensitivity": 0.9921383647798742,
+    "specificity": 0.9558823529411765,
+    "precision_malign": 0.9859375,
+    "confusion_matrix": [
+      [
+        195,
+        9
+      ],
+      [
+        5,
+        631
+      ]
+    ]
+  }
+}
