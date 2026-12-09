@@ -3,7 +3,7 @@ services:
     build: .
     image: xai-gyn:latest
     ports:
-      - "5000:5000"
+      - "8000:5000"   # bilgisayarda http://localhost:8000 (macOS'ta 5000'i AirPlay kullanır)
     environment:
       - XAI_GYN_DEVICE=cpu
       - XAI_GYN_LIME_SAMPLES=300

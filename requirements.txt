@@ -16,7 +16,9 @@ reportlab>=4.0.0
 
 # Görüntü işleme
 Pillow>=10.0.0
-opencv-python-headless>=4.8.0
+# OpenCV 5, Resize'ın doğrusal ara değerlemesini farklı yuvarlıyor; CLAHE bu farkı büyütüyor ve
+# model olasılıkları 0,1'e kadar değişebiliyor. Modeller 4.13 ile eğitildi, 5'e geçmeyin.
+opencv-python-headless>=4.8.0,<5
 albumentations>=1.4.0
 scikit-image>=0.21.0
 

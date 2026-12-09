@@ -1,3 +1,6 @@
+# Render.com yayın tanımı (Docker ile).
+# NOT: Denenmedi. Docker'da iki model yüklüyken ölçülen bellek ~1 GB;
+# Render'ın ücretsiz planındaki 512 MB yetmeyebilir, en az 2 GB'lık bir plan önerilir.
 services:
   - type: web
     name: xai-gyn

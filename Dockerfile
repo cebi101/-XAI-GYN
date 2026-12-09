@@ -19,9 +19,10 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Önce yalnızca CPU sürümü PyTorch (CUDA'lı sürümden çok daha küçük), sonra diğer paketler
+# Önce yalnızca CPU sürümü PyTorch (CUDA'lı sürümden çok daha küçük), sonra diğer paketler.
+# Sürümler modellerin eğitildiği ortamla aynı tutuldu (torch 2.8.0, OpenCV 4.x): tahminler birebir tekrarlanabilsin.
 COPY requirements.txt .
-RUN pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2" "torchvision>=0.17" \
+RUN pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.8.0" "torchvision==0.23.0" \
  && pip install -r requirements.txt
 
 COPY . .
