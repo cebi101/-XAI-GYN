@@ -79,6 +79,19 @@ def test_predict_too_small(client):
     assert rv.status_code == 400
 
 
+def test_predict_file_too_large_returns_413(client):
+    """Sınırı aşan yükleme 413 ve anlaşılır bir hata mesajı döndürmeli (sınır testte küçültülür)."""
+    old = app.config["MAX_CONTENT_LENGTH"]
+    app.config["MAX_CONTENT_LENGTH"] = 1024
+    try:
+        rv = client.post("/predict", data={"image": (cell_image_bytes((200, 200)), "buyuk.png")},
+                         content_type="multipart/form-data")
+    finally:
+        app.config["MAX_CONTENT_LENGTH"] = old
+    assert rv.status_code == 413
+    assert "error" in rv.get_json()
+
+
 def test_predict_large_image(client):
     """Büyük bir fotoğraf (3000x2000) MAX_IMAGE_SIDE'a küçültülüp hatasız analiz edilmeli."""
     from web.app import MAX_IMAGE_SIDE
